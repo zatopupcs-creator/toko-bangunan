@@ -273,10 +273,13 @@ html body dialog#dialog[open]{display:flex;flex-direction:column}
 html body #dialog .modalhead{flex:none}
 html body #dialog .modalbody{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding-bottom:0}
 html body #dialog .modalbody>*{flex-shrink:0}
+/* dialog Pengingat: ikut menyusut di layar pendek, daftarnya yang digulir */
+html body #dialog .modalbody>#expbox{flex-shrink:1;min-height:240px}
 html body #dialog .modalbody>form{flex:1 0 auto;display:flex;flex-direction:column}
 html body #dialog .modalbody>form>.formgrid{margin-bottom:16px}
 html body #dialog .modalbody>.actions,
-html body #dialog .modalbody>form>.actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;position:sticky;bottom:0;z-index:2;margin:auto -16px 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--line)}
+html body #dialog .modalbody>form>.actions,
+html body #dialog .modalbody>#expbox>.actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;position:sticky;bottom:0;z-index:2;margin:auto -16px 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--line)}
 html body #dialog .modalbody .actions .btn{width:100%;min-height:48px;justify-content:center}
 html body #dialog .modalbody:not(:has(.actions)){padding-bottom:16px}
 html body .dp-actions .btn{flex:1;justify-content:center;min-height:48px}

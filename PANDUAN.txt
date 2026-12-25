@@ -1,0 +1,11 @@
+TOKO BANGUNAN
+
+Mode demo (tanpa database): login "Toko Bangunan", kata sandi admin123.
+Data demo hanya tersimpan di browser.
+
+Pakai database online:
+1. Buat project Supabase BARU (jangan pakai database apotek).
+2. Jalankan database.sql, lalu data-awal.sql di SQL Editor.
+3. Isi url dan publishable key di supabase-config.js. Jangan pakai service_role key.
+4. Akun pegawai membutuhkan Edge Function apotek-akses (tidak ada di paket ini).
+5. Segera ganti kata sandi admin123.

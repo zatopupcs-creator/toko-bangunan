@@ -1,0 +1,5 @@
+/* Khusus halaman Stok di HP: rapatkan jarak kartu terakhir dengan menu bawah */
+@media (max-width:999px){
+ html body.has-side:not(.cartpage):not(.subpage):has(#bottomnav .bn-add) main:has(.fab[data-a="product"]){padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))!important}
+ html body main:has(.fab[data-a="product"]) #mgrows>.tablewrap{margin-bottom:0}
+}

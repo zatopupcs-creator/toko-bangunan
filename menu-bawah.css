@@ -1,0 +1,26 @@
+/* ===== MENU BAWAH (HP) =====
+   Hanya mengatur tampilan menu bawah. Berlaku sama di semua halaman. */
+@media(max-width:999px){
+ html body .bottomnav{left:0;right:0;bottom:0;transform:none;width:100%;max-width:none;box-sizing:border-box;height:calc(66px + env(safe-area-inset-bottom,0px));padding:0 4px env(safe-area-inset-bottom,0px);gap:0;justify-content:space-around;align-items:center;background:#fff;border:0;border-top:1px solid #e6e9f0;border-radius:0;box-shadow:0 -4px 16px #1b263d0f}
+ html body .bn-item,html body .bn-item.current{flex:1 1 0;min-width:0;height:56px;padding:0;gap:4px;flex-direction:column;justify-content:center;border-radius:12px;background:transparent;box-shadow:none;color:#7b8494;transition:color .2s}
+ html body .bn-item svg{width:24px;height:24px;flex:none}
+ html body .bn-item .bn-label,html body .bn-item.current .bn-label{display:block;flex:none;max-width:100%;padding:0;opacity:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem;font-weight:500}
+ html body .bn-item.current{color:#1f2530}
+ html body .bn-item.current svg{stroke-width:2.3}
+ html body .bn-item.current .bn-label{font-weight:700}
+ html body .bn-add{flex:none;width:50px;height:50px;margin:0 6px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:#1f2530;color:#fff;box-shadow:0 4px 12px #1f253040;cursor:pointer}
+ html body .bn-add svg{width:26px;height:26px}
+ html body .bn-add:active{transform:scale(.92)}
+ html body .bn-item:focus-visible,html body .bn-add:focus-visible{outline:2px solid #1f2530;outline-offset:-2px}
+ html body.has-side:not(.cartpage) .floatcart{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+ /* tombol + melayang digantikan tombol + di navbar */
+ html body.has-side:not(.subpage):has(#bottomnav .bn-add) .btn.fab:is([data-a="product"],[data-a="supplier"]){display:none}
+}
+.picklist{margin-top:10px}
+.pickitem{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:13px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.pickitem[hidden]{display:none}
+.pickitem span small{display:block;color:#6b7280}
+@media(max-width:360px){
+ html body .bn-add{width:44px;height:44px;margin:0 2px}
+ html body .bn-item .bn-label,html body .bn-item.current .bn-label{font-size:.64rem}
+}

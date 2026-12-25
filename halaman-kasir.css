@@ -1,0 +1,8 @@
+/* ===== HALAMAN KASIR (HP) =====
+   Hanya untuk halaman Kasir (yang punya daftar produk .pos).
+   Memberi ruang di bawah supaya produk terakhir tidak tertutup menu bawah / tombol keranjang. */
+@media(max-width:999px){
+ html body.has-side:not(.cartpage):not(.subpage) main:has(.pos){padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+ html body.has-side:not(.cartpage):not(.subpage) main:has(.pos .floatcart),
+ html body.has-side:not(.cartpage):not(.subpage) main:has(.floatcart){padding-bottom:calc(168px + env(safe-area-inset-bottom,0px))}
+}

@@ -1,0 +1,10 @@
+*::-webkit-scrollbar{width:10px;height:10px;background:transparent}
+*::-webkit-scrollbar-button,*::-webkit-scrollbar-button:single-button{display:none;width:0;height:0}
+*::-webkit-scrollbar-track{background:transparent;margin:14px 0}
+*::-webkit-scrollbar:horizontal{height:10px}
+*::-webkit-scrollbar-track:horizontal{margin:0 14px}
+*::-webkit-scrollbar-thumb{background:#c3c9d6;border-radius:10px;border:3px solid transparent;background-clip:padding-box;min-height:36px;min-width:36px}
+*::-webkit-scrollbar-thumb:hover{background:#a3abbd;background-clip:padding-box}
+*::-webkit-scrollbar-corner{background:transparent}
+html::-webkit-scrollbar-track{margin:0}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#c3c9d6 transparent}}

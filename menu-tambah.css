@@ -1,0 +1,5 @@
+/* Khusus menu "Tambah" (tombol + di menu bawah) */
+.quickopts .exporticon{background:#f1f3f6;color:var(--ink)}
+.quickopts .exportopt:hover{border-color:var(--ink);background:#f8f9fb}
+html body #dialog.sheet .modalbody:has(.quickopts){padding-bottom:0}
+.sheet .quickopts{padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}

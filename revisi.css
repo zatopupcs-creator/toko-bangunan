@@ -1,0 +1,282 @@
+/* Tata letak halaman + footer */
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+main{flex:1 0 auto;width:100%;margin-top:0;margin-bottom:0}
+.has-side main{min-height:0}
+.sitefoot{flex:none;text-align:center;padding:18px 20px 20px;font-size:.8rem;color:#7b8494;line-height:1.4}
+@media(min-width:1000px){
+ .has-side main{width:auto;padding-top:26px}
+ .has-side .pagehead{margin-bottom:20px}
+ .has-side .cartpanel{top:20px}
+ body.side-rail .sitefoot{margin-left:var(--rail)}
+ body.side-open .sitefoot{margin-left:var(--sw)}
+ .sitefoot{transition:margin .28s ease}
+}
+@media print{.sitefoot{display:none!important}}
+
+/* Halaman masuk */
+body:has(.login-stage) #header{display:none}
+main:has(.login-stage){padding:0}
+.login-stage{min-height:calc(100dvh - 58px);display:flex;align-items:center;justify-content:center;padding:28px 16px}
+.signin-card{width:100%;max-width:430px!important;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px #1018280a;animation:none}
+.signin-form{padding:36px 36px 34px!important}
+.signin-brand{width:64px!important;height:64px!important;margin:0 auto 14px!important;border-radius:14px!important}
+.signin-form h1{font-size:1.45rem!important;white-space:normal!important;margin-bottom:24px!important;letter-spacing:-.03em}
+.signin-form .stack{gap:16px}
+.login-submit{margin-top:20px}
+@media(max-width:640px){.login-stage{align-items:center;padding:22px 14px}.signin-form{padding:28px 22px 26px!important}}
+
+/* Sidebar */
+#rightnav{background:#f8f9fb}
+.snav-scroll{padding:8px 12px 12px}
+.snav-group+.snav-group{margin-top:6px}
+.snav-label{display:block;padding:16px 10px 8px;font-size:.72rem;font-weight:600;letter-spacing:.08em;color:#6b7280}
+.snav-items{gap:4px}
+.snav-item{padding:10px 12px;border-radius:10px;color:#6b7280;font-size:.95rem;font-weight:500}
+.snav-item svg{width:20px;height:20px;color:#6b7280}
+.snav-item:hover{background:#eef0f4;color:#374151}
+.snav-item.current{background:#dfeafd;color:#1a67d8;font-weight:600}
+.snav-item.current svg{color:#1a67d8}
+.snav-chev{margin-left:auto;display:grid;place-items:center;color:#6b7280}
+.snav-chev svg{width:16px;height:16px}
+.snav-item.current .snav-chev,.snav-item.current .snav-chev svg{color:#1a67d8}
+@media(min-width:1000px){.side-rail .snav-chev{display:none}.side-rail .snav-label{display:none}}
+
+/* Kolom cari: tombol terpisah tapi menyatu dengan form */
+.searchbox{padding:0 0 0 14px;overflow:hidden}
+.searchgo{align-self:stretch;width:52px;height:auto;border:0;border-left:1px solid #dce0e5;border-radius:0;background:#fff;color:#3b4454}
+.searchgo:hover{background:#f3f5fa}
+.searchgo:active{transform:none;background:#e9ecf2}
+
+/* Navigasi bawah (mobile): satu-satunya menu di HP */
+.bottomnav,.moremenu{display:none}
+@media(max-width:999px){
+ .menu-toggle,#rightnav,#side-backdrop{display:none!important}
+ body.has-side main{padding-top:22px}
+ body.has-side .pagehead{padding-left:0!important}
+ body.has-side:not(.cartpage) .bottomnav{display:flex}
+ .bottomnav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(calc(100% - 24px),440px);height:64px;z-index:38;align-items:center;justify-content:space-between;padding:0 12px;background:#fff;border-radius:22px;box-shadow:0 8px 26px #1b263d29,0 0 0 1px #e6e9f0}
+ .bn-item{display:flex;align-items:center;justify-content:center;gap:0;height:44px;min-width:44px;padding:0 12px;border:0;border-radius:999px;background:none;color:#7b8494;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .26s ease,color .2s,padding .26s ease}
+ .bn-item svg{flex:none}
+ .bn-label{box-sizing:border-box;max-width:0;padding-left:0;opacity:0;overflow:hidden;font-size:.88rem;font-weight:600;white-space:nowrap;transition:max-width .26s ease,padding .26s ease,opacity .2s ease}
+ .bn-item.current{background:#202630;color:#fff;padding:0 16px}
+ .bn-item.current .bn-label{max-width:110px;padding-left:8px;opacity:1}
+ .bn-item:active{transform:scale(.95)}
+ .bn-item:focus-visible{outline:2px solid #202630;outline-offset:2px}
+ body.has-side:not(.cartpage) main{padding-bottom:12px}
+ body.has-side:not(.cartpage) .sitefoot{padding:12px 20px calc(98px + env(safe-area-inset-bottom,0px))}
+ body.has-side:not(.cartpage) .floatcart{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+
+ html{overscroll-behavior-y:none}
+ body{-webkit-tap-highlight-color:transparent}
+ button,a{touch-action:manipulation}
+ body{overflow-x:clip}
+ main.pgr,.sitefoot.pgr{animation:pgr .3s cubic-bezier(.22,.8,.3,1)}
+ main.pgl,.sitefoot.pgl{animation:pgl .3s cubic-bezier(.22,.8,.3,1)}
+ .moremenu{display:block;margin:0 0 18px}
+ .moremenu h2{margin:0 0 8px 4px;font-size:.74rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6b7280}
+ .morelist{display:block;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:14px}
+ .morelink{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-top:1px solid var(--line);background:#fff;color:#1f2937;font-size:.95rem;text-align:left;cursor:pointer;transition:background-color .15s}
+ .morelink:first-child{border-top:0}
+ .morelink:active{background:#f3f5fa}
+ .morelink .mico{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#eef1f8;color:#374151}
+ .morelink .mtxt{flex:1;min-width:0;display:grid;gap:1px}
+ .morelink .mtxt b{font-weight:600}
+ .morelink .mtxt small{color:#7b8494;font-size:.78rem;line-height:1.3}
+ .morelink>svg{flex:none;color:#9aa3b2}
+ .morelink.danger,.morelink.danger .mico{color:#c0392b}
+ .subhead{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;margin:0 calc(-1*clamp(20px,3.1vw,52px)) 16px;padding:calc(10px + env(safe-area-inset-top,0px)) clamp(12px,3vw,20px) 10px;background:#fff;border-bottom:1px solid var(--line)}
+ .subhead h1{margin:0;font-size:1.15rem;font-weight:700;letter-spacing:-.02em}
+ .subback{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:12px;background:none;color:#1f2937;cursor:pointer}
+ .subback:active{background:#eef1f8}
+ body.subpage.has-side:not(.cartpage) .bottomnav{display:none}
+ body.subpage.has-side main{padding-top:0;padding-bottom:28px}
+ body.subpage .sitefoot{padding-bottom:20px}
+}
+@media(prefers-reduced-motion:reduce){.bn-item{transition:none}}
+@media print{.bottomnav{display:none!important}}
+@media(max-width:999px){
+ body.has-side .pagehead h1{font-size:2.1rem}
+ .profilecard{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 18px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left;cursor:pointer;color:#1f2937}
+ .profilecard:active{background:#f3f5fa}
+ .profilecard .pavatar{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#0b6bff;color:#fff;font-size:1.05rem;font-weight:700}
+ .profilecard .mtxt{flex:1;min-width:0;display:grid;gap:2px}
+ .profilecard .mtxt b{font-size:1.05rem;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .profilecard .mtxt small{color:#7b8494;font-size:.82rem}
+ .profilecard>svg{flex:none;color:#9aa3b2}
+ .subhead .subact{margin-left:auto}
+ .subhead .subact .btn{min-height:38px;padding:0 14px;font-size:.88rem}
+}
+@keyframes pgr{from{transform:translateX(100%)}to{transform:none}}
+@keyframes pgl{from{transform:translateX(-100%)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){main.pgr,main.pgl,.sitefoot.pgr,.sitefoot.pgl{animation:none}}
+
+/* Kartu produk putih */
+.products .card{background:#fff}
+.photo{background:#fff}
+.photo img{filter:brightness(1.08) contrast(1.02)}
+
+/* Halaman kelola (Stok, Suplier, Pegawai, Riwayat) di HP */
+.searchtoggle{display:none}
+@media(max-width:720px){
+ /* 1. Tombol tambah jadi bulat, melayang tepat di atas navbar */
+ .btn.fab{position:fixed;z-index:37;right:max(16px,calc(50% - 216px));bottom:calc(86px + env(safe-area-inset-bottom,0px));width:56px;height:56px;min-height:0;padding:0;border-radius:50%;justify-content:center;gap:0;font-size:0;box-shadow:0 8px 22px #20263050}
+ .btn.fab svg{width:24px;height:24px}
+ .btn.fab:hover:not(:disabled){transform:none}
+ .btn.fab:active:not(:disabled){transform:scale(.92)}
+ body.subpage .btn.fab{bottom:calc(24px + env(safe-area-inset-bottom,0px));right:20px}
+ body.has-side:not(.cartpage) main:has(.fab){padding-bottom:64px}
+
+ /* 2. Cari: cukup ikon di atas, kolom isian muncul saat diklik */
+ .searchtoggle{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #e6e9f0;background:#fff;color:#202632;box-shadow:0 2px 12px #1b263d14;transition:background-color .15s,color .15s,transform .15s}
+ .searchtoggle:active{transform:scale(.94)}
+ .searchtoggle.on{background:#202630;color:#fff;border-color:#202630}
+ .subact .searchtoggle{width:40px;height:40px;box-shadow:none}
+ .msearch{display:none!important}
+ .msearch.open{display:flex!important;margin-bottom:12px;animation:searchdrop .2s ease}
+ @keyframes searchdrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+ /* 3. Produk memenuhi lebar layar, tanpa kartu pembungkus */
+ main>.panel:has(>#mgrows){padding:0;background:none;border:0;box-shadow:none;border-radius:0}
+
+ /* 4. "Menampilkan 1–7 dari 7 produk" pindah ke atas daftar */
+ .pager{display:contents}
+ .pgtext{order:-1;margin:0 0 12px 2px;font-size:.84rem}
+ .pgctrl{order:1;margin-top:4px;padding-top:16px;border-top:1px solid var(--line)}
+}
+@media(prefers-reduced-motion:reduce){.msearch.open{animation:none}}
+
+/* Perbaikan: tombol tambah hanya ikon (+), copyright tidak tertimpa */
+@media(max-width:720px){
+ html body.has-side .btn.fab{position:fixed;width:56px;height:56px;min-height:0;min-width:0;padding:0;gap:0;border-radius:50%;font-size:0;line-height:0;justify-content:center;overflow:hidden}
+ html body.has-side .btn.fab svg{width:26px;height:26px;flex:none}
+ html body.subpage.has-side .btn.fab{bottom:calc(24px + env(safe-area-inset-bottom,0px));right:20px}
+ html body.has-side:not(.cartpage) main:has(.fab)~.sitefoot{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+ html body.subpage.has-side main:has(.fab)~.sitefoot{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+}
+
+/* Kontrol halaman (baris per halaman, nomor halaman) pindah ke atas daftar */
+@media(max-width:720px){
+ main .pgtext{order:-2;margin:0 0 10px 2px}
+ main .pgctrl{order:-1;margin:0 0 16px;padding:0 0 16px;border-top:0;border-bottom:1px solid var(--line)}
+}
+
+/* Nomor halaman: sembunyi jika hanya 1 halaman, rata kiri & sedikit lebih kecil */
+@media(max-width:720px){
+ main .pgnav.single{display:none}
+ main .pgnav{justify-content:flex-start;gap:4px}
+ main .pgarrow,main .pgnum{min-width:36px;height:36px;font-size:.9rem;border-radius:10px}
+ main .pgctrl{row-gap:12px}
+}
+
+
+/* Riwayat: filter rentang tanggal */
+html body main>.panel.rwfilter{flex:none;display:block;margin:0 0 16px}
+
+
+/* Menu Pengaturan (HP): copyright dinaikkan (hanya halaman ini) */
+@media(max-width:999px){
+ html body.has-side:not(.cartpage) main:has(.moremenu)~.sitefoot{padding-top:6px!important;padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
+}
+
+/* HP: halaman Bisnis & struk, Akun login, Database, Suplier, Riwayat, Pegawai tanpa copyright */
+@media(max-width:999px){
+ html body.subpage .sitefoot{display:none!important}
+}
+
+/* Versi aplikasi: hanya di halaman Pengaturan (HP & desktop), di atas copyright */
+.sitever{display:none}
+html body main:has(.moremenu,.settingsnav)~.sitefoot .sitever{display:block;margin-bottom:10px;font-weight:600;color:#6b7280}
+
+/* Bar atas ringkas saat scroll (HP) */
+.topbar{display:none}
+@media(max-width:999px){
+ .topbar{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:10px;padding:calc(9px + env(safe-area-inset-top,0px)) 16px 9px;min-height:calc(62px + env(safe-area-inset-top,0px));background:#ffffffe8;-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid #e6e9f0;box-shadow:0 4px 18px #1b263d12;transform:translateY(-110%);opacity:0;visibility:hidden;pointer-events:none;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s linear .28s}
+ .topbar.show{transform:none;opacity:1;visibility:visible;pointer-events:auto;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s}
+ .tbtitle{margin:0;font-size:1.55rem;font-weight:800;letter-spacing:-.03em;color:#202632;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .tbact{margin-left:auto;display:flex;align-items:center;gap:8px}
+ .tbbtn{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #e6e9f0;background:#fff;color:#202632;box-shadow:none}
+ .tbbtn svg{width:23px;height:23px}
+ .tbbtn[hidden]{display:none}
+ .tbbtn:active{transform:scale(.94)}
+}
+@media(prefers-reduced-motion:reduce){.topbar,.topbar.show{transition:none}}
+
+/* Copyright hanya tampil di halaman login dan Pengaturan */
+html body .sitefoot{display:none!important}
+html body:not(.has-side) .sitefoot{display:block!important}
+html body:not(.subpage) main:has(.moremenu,.settingsnav)~.sitefoot{display:block!important}
+
+/* Skeleton HP: bentuk mengikuti tampilan asli */
+@media(max-width:999px){
+ .sk-circle{width:44px;height:44px;border-radius:50%;flex:none;margin-left:10px}
+ .pagehead>.sk-circle:last-child{margin-left:10px}
+ .sk-date{width:92px;height:16px;flex:none;margin-left:auto}
+ .sk-date+.sk-circle{margin-left:12px}
+ .sk-btnx{width:96px;height:42px;border-radius:10px;flex:none;margin-left:auto}
+ .sk-searchrow{display:flex;gap:10px;margin:0 0 14px}
+ .sk-searchrow .sk-search{flex:1}
+ .sk-filter{width:86px;height:45px;border-radius:9px;flex:none}
+ .sk-chips{overflow:hidden;margin:0 0 18px}
+ .sk-chip{flex:none;height:36px;border-radius:10px}
+ .sk-sec{display:flex;justify-content:space-between;align-items:center;margin:0 0 14px}
+ .sk-sech{width:130px;height:22px}
+ .sk-secn{width:56px;height:14px}
+ .sk-card .sk-photo{height:104px;aspect-ratio:auto;border-radius:0}
+ .sk-card .sk-line{margin:9px 0}
+ .sk-pricerow{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+ .sk-pricerow .sk-line{margin:0}
+ .sk-add{width:30px;height:30px;border-radius:9px;flex:none}
+ .sk-pcard{background:#fff;border:1px solid #e6e9f0;border-radius:14px;padding:14px 16px 16px;margin:0 0 16px}
+ .sk-ptop{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+ .sk-ptop .sk-grow .sk-line{margin:6px 0}
+ .sk-pthumb{width:44px;height:44px;border-radius:10px;flex:none}
+ .sk-pico{width:18px;height:18px;border-radius:5px;flex:none}
+ .sk-pgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+ .sk-pl{width:55%;height:10px;margin:0 0 7px}
+ .sk-pv{width:75%;height:15px}
+ .sk-chipbtn{width:118px;height:34px;border-radius:9px}
+ .sk-panel{background:#fff;border:1px solid #e6e9f0;border-radius:16px;padding:18px;margin:0 0 16px}
+ .sk-panel .sk-line{margin:0 0 12px}
+ .sk-field{height:44px;border-radius:12px}
+ .sk-tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 16px}
+ .sk-tile{background:#fff;border:1px solid #e6e9f0;border-radius:14px;padding:16px 14px}
+ .sk-tile .sk-line{margin:0 0 12px}
+ .sk-tile .sk-line:last-child{margin:0;height:20px}
+ .sk-chart .sk-block{height:150px}
+}
+
+/* Skeleton: label kolom (data-label) ikut jadi blok shimmer */
+main[aria-busy="true"] td::before,main[aria-busy="true"] th::before{color:transparent!important;-webkit-text-fill-color:transparent!important;background:linear-gradient(90deg,#e8ebf0 25%,#f3f5f8 40%,#e8ebf0 60%) 100% 50%/300% 100%;animation:skshimmer 1.4s ease-in-out infinite;border-radius:5px;width:fit-content;max-width:100%}
+
+/* Stok per batch & laporan keluar masuk */
+.stockbtn{white-space:nowrap}.stockbtn small{font-weight:500;opacity:.75}
+.batchrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.batchrow>div{flex:1;min-width:0}.batchrow>div>small:last-child{display:block;margin-top:4px;color:#6b7280}
+.batchqty{font-size:1.1rem}
+.mvtag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.78rem;font-weight:600;background:#e7f6ec;color:#17703a}
+.mvtag.keluar{background:#fdecec;color:#b42318}
+.panel.mvfilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end}
+
+/* HP: beri ruang di bawah isi halaman agar tidak tertutup navbar (footer disembunyikan) */
+@media (max-width:999px){
+ html body.has-side:not(.cartpage):not(.subpage) main:not(:has(.moremenu,.settingsnav)){padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+ html body.has-side:not(.cartpage):not(.subpage) main:has(.fab){padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}
+}
+
+.btn.kelolastok{width:100%;justify-content:center;text-align:center}
+.modalhead h2{min-width:0;overflow-wrap:anywhere}
+/* kartu stok di HP: sisakan ruang untuk 3 tombol aksi */
+@media(max-width:720px){html body .tablewrap tr:has([data-a="stockin"]) td:first-child{padding-right:116px}}
+
+/* Tombol dialog selalu di bawah, sama di HP, tablet, dan laptop */
+html body dialog#dialog[open]{display:flex;flex-direction:column}
+html body #dialog .modalhead{flex:none}
+html body #dialog .modalbody{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding-bottom:0}
+html body #dialog .modalbody>*{flex-shrink:0}
+html body #dialog .modalbody>form{flex:1 0 auto;display:flex;flex-direction:column}
+html body #dialog .modalbody>form>.formgrid{margin-bottom:16px}
+html body #dialog .modalbody>.actions,
+html body #dialog .modalbody>form>.actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;position:sticky;bottom:0;z-index:2;margin:auto -16px 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--line)}
+html body #dialog .modalbody .actions .btn{width:100%;min-height:48px;justify-content:center}
+html body #dialog .modalbody:not(:has(.actions)){padding-bottom:16px}
+html body .dp-actions .btn{flex:1;justify-content:center;min-height:48px}

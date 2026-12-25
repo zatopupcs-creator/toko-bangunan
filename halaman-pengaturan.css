@@ -1,0 +1,7 @@
+/* ===== HALAMAN PENGATURAN (HP) =====
+   Tampilan asli: tulisan "Versi 1.1" dan "Copyright © ZENITH ADVANTAGE TEKNOLOGI"
+   langsung di bawah daftar menu, tanpa jarak tambahan dari halaman lain. */
+@media(max-width:999px){
+ html body.has-side:not(.cartpage):not(.subpage) main:has(.moremenu,.settingsnav){padding-bottom:12px}
+ html body.has-side:not(.cartpage) main:has(.moremenu)~.sitefoot{padding-top:6px!important;padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
+}

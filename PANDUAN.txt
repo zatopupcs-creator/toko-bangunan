@@ -1,11 +1,8 @@
 TOKO BANGUNAN
 
-Mode demo (tanpa database): login "Toko Bangunan", kata sandi admin123.
-Data demo hanya tersimpan di browser.
+Buka index.html, aplikasi langsung masuk ke halaman Kasir tanpa login.
+Semua data tersimpan di browser perangkat yang dipakai.
+Menghapus data browser akan menghapus data toko.
 
-Pakai database online:
-1. Buat project Supabase BARU (jangan pakai database apotek).
-2. Jalankan database.sql, lalu data-awal.sql di SQL Editor.
-3. Isi url dan publishable key di supabase-config.js. Jangan pakai service_role key.
-4. Akun pegawai membutuhkan Edge Function apotek-akses (tidak ada di paket ini).
-5. Segera ganti kata sandi admin123.
+File database.sql, data-awal.sql, dan supabase-config.js tidak dipakai lagi,
+karena mode database online membutuhkan login.

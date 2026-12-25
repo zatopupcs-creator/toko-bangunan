@@ -3,48 +3,6 @@ const ApotekSettings = (() => {
   const {h,head,icon,btn,field,search,ticket,logoUrl,formEnd} = ApotekUI;
   const {managementRows,mg} = ApotekManagement;
 
-  function connectionView(){
-   const c=db.config();
-   const code=c?"globalThis.APOTEK_SUPABASE = { url: '"+c.url+"', key: '"+c.key+"' };":'';
-   const share=c?'<div class="sectiongap"><textarea class="control" id="cfgcode" rows="3" readonly spellcheck="false">'+h(code)+'</textarea><div class="actions">'+btn('copycfg','Salin kode','copy')+'</div></div>':'';
-   return '<form id="configform"><div class="panelhead"><h2>Database</h2><span class="status '+(c?'':'demo')+'">'+(c?'Terhubung':'Belum terhubung')+'</span></div>'+
-    '<div class="formgrid">'+
-    field('Project URL','url',c?.url,{type:'url',required:true,wide:true,placeholder:'https://nama-proyek.supabase.co'})+
-    field('Publishable key / anon key','key',c?.key,{required:true,wide:true,placeholder:'sb_publishable_…',extra:'autocomplete="off"'})+
-    '</div>'+
-    '<p class="error" role="alert"></p><div class="actions">'+(c?btn('disconnect','Putuskan database'):'')+btn('test','Uji koneksi','database')+'<button class="btn primary">Simpan koneksi</button></div></form>'+share;
-  }
-  function loginField(label,name,iconName,type,extra,toggle){
-   const id='login-'+name;
-   return '<div class="floatfield"><span class="inputicon">'+icon(iconName,19)+'<input class="control" id="'+id+'" name="'+name+'" type="'+type+'" placeholder=" " required '+extra+'><label for="'+id+'">'+h(label)+'</label>'+(toggle?'<button type="button" class="pwtoggle" aria-label="Tampilkan kata sandi"><span class="eye-show">'+icon('eye',19)+'</span><span class="eye-hide">'+icon('eyeoff',19)+'</span></button>':'')+'</span></div>';
-  }
-  function updateLoginBrand(name,logo){
-   const img=document.querySelector('.signin-brand'),title=document.querySelector('.signin-form h1');
-   if(img)img.src=logoUrl(logo)||'icon.svg';
-   if(title){const shop=String(name||'').trim().replace(/^toko\s+/i,'');title.textContent=shop?'Masuk ke toko '+shop:'Masuk ke toko'}
-  }
-  function loginView(error,name='',logo=''){
-   const shop=String(name||'').trim().replace(/^toko\s+/i,'');
-   return '<div class="login-stage"><section class="signin-card">'+
-    '<div class="signin-form"><img class="signin-brand" alt="" src="'+h(logoUrl(logo)||'icon.svg')+'"><h1>'+h(shop?'Masuk ke toko '+shop:'Masuk ke toko')+'</h1>'+
-    '<form id="loginform"><div class="stack">'+
-    loginField('Username atau ID pegawai','identifier','user','text','autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40"')+
-    loginField('Kata sandi','password','lock','password','autocomplete="current-password"',true)+
-    '</div><button class="btn dark full login-submit">Masuk</button></form>'+
-    '</div></section></div>';
-  }
-  function ownerForm(){
-   const alias={required:true,extra:'maxlength="32" autocapitalize="none" spellcheck="false"'};
-   return '<form id="ownerform"><p class="note">Akun ini mengelola data demo pada browser ini. Setelah masuk, daftarkan pegawai di Pengaturan → Akun login.</p><div class="formgrid">'+
-    field('Nama pemilik','name','',{required:true,wide:true})+field('Username','username','pemilik',alias)+field('ID pemilik','employee_code','AP-001',alias)+
-    field('Kata sandi','password','',{type:'password',required:true,wide:true,placeholder:'Minimal 8 karakter',extra:'minlength="8" autocomplete="new-password"'})+
-    '</div>'+formEnd('Buat akun dan masuk')+'</form>';
-  }
-  function passwordForm(s,message=''){
-   return '<form id="passwordform"><p class="note">Akun '+h(s.name)+' · '+h(s.username)+' / '+h(s.employee_code)+'</p>'+
-    field('Kata sandi baru','password','',{type:'password',required:true,extra:'minlength="8" autocomplete="new-password"',placeholder:'Minimal 8 karakter'})+
-    (message?'<p class="note">'+h(message)+'</p>':'')+formEnd('Simpan kata sandi')+'</form>';
-  }
   function check(name,label,yes){return '<label class="checkline"><input type="checkbox" name="'+name+'" '+(yes?'checked':'')+'>'+h(label)+'</label>'}
   function logoTile(logo){return logoUrl(logo)?'<img alt="Logo pilihan" src="'+logo+'">':icon('kit',27)}
   function updateLogoTile(logo){
@@ -56,22 +14,15 @@ const ApotekSettings = (() => {
    return ticket(sample);
   }
   function listView(d,tabs){
-   const sub={bisnis:'Nama toko, logo, dan isi struk',akun:'Kelola akun login pegawai',koneksi:'Koneksi database'};
-   const row=(a,id,l,ic,s,cls)=>'<button type="button" class="morelink'+(cls?' '+cls:'')+'" data-a="'+a+'"'+(id?' data-id="'+id+'"':'')+'><span class="mico">'+icon(ic,20)+'</span><span class="mtxt"><b>'+l+'</b>'+(s?'<small>'+s+'</small>':'')+'</span>'+(a==='logout'?'':icon('right',16))+'</button>';
-   const items=[['suplier','Suplier'],['riwayat','Riwayat'],['pegawai','Pegawai']].filter(([m])=>d.me.owner||(d.me.menus||[]).includes(m));
-   const nm=String(d.me.name||'').trim()||'Pengguna',role=d.me.owner?'Pemilik':(d.me.employee_code||'Pegawai');
-   const profile='<button type="button" class="profilecard" data-a="account" aria-label="Lihat akun"><span class="pavatar">'+h(nm.slice(0,2).toUpperCase())+'</span><span class="mtxt"><b>'+h(nm)+'</b><small>'+h(role)+'</small></span>'+icon('right',16)+'</button>';
-   return profile+
-    '<section class="moremenu"><h2>Pengaturan</h2><div class="morelist">'+tabs.map(([id,l,ic])=>row('setopen',id,l,ic,sub[id])).join('')+'</div></section>'+
-    (items.length?'<section class="moremenu"><h2>Menu lainnya</h2><div class="morelist">'+items.map(([m,l])=>row('nav',m,l,m)).join('')+'</div></section>':'')+
-    '<section class="moremenu"><div class="morelist">'+row('logout','','Keluar','logout','','danger')+'</div></section>';
+   const sub={bisnis:'Nama toko, logo, dan isi struk'};
+   const row=(a,id,l,ic,s,cls)=>'<button type="button" class="morelink'+(cls?' '+cls:'')+'" data-a="'+a+'"'+(id?' data-id="'+id+'"':'')+'><span class="mico">'+icon(ic,20)+'</span><span class="mtxt"><b>'+l+'</b>'+(s?'<small>'+s+'</small>':'')+'</span>'+icon('right',16)+'</button>';
+   const items=[['suplier','Suplier'],['riwayat','Riwayat']];
+   return '<section class="moremenu"><h2>Pengaturan</h2><div class="morelist">'+tabs.map(([id,l,ic])=>row('setopen',id,l,ic,sub[id])).join('')+'</div></section>'+
+    '<section class="moremenu"><h2>Menu lainnya</h2><div class="morelist">'+items.map(([m,l])=>row('nav',m,l,m)).join('')+'</div></section>';
   }
   function settingsView(d,tab,draftLogo,mode){
-   const tabs=[['bisnis','Bisnis & struk','receipt'],...(d.me.owner?[['akun','Akun login','pegawai'],['koneksi','Database','database']]:[])];
-   const nav='<div class="settingsnav">'+tabs.map(([id,l,ic])=>btn('tab',l,ic,tab===id?'dark':'',id)).join('')+'</div>';
+   const tabs=[['bisnis','Bisnis & struk','receipt']];
    const body=()=>{
-   if(tab==='koneksi'&&d.me.owner)return '<div class="panel settingsbox">'+connectionView()+'</div>';
-   if(tab==='akun'&&d.me.owner)return '<section class="panel"><div class="panelhead"><h2>Akun login</h2>'+btn('employee','Tambah akun','plus','dark')+'</div><div class="panelhead">'+search('mgsearch',mg.search,'Cari nama, username, atau ID…')+'</div><div id="mgrows">'+managementRows('pegawai',d)+'</div></section>';
    const b=d.settings;
    return '<div class="receipt-layout"><form id="businessform" class="panel"><div class="panelhead"><h2>Identitas dan isi struk</h2></div>'+
     '<div class="logo-editor"><div class="logo-tile" id="logo-tile">'+logoTile(draftLogo)+'</div><div><strong>Logo toko</strong><small>Tampil di website dan dapat dicetak pada struk.</small><div class="tools">'+
@@ -89,7 +40,7 @@ const ApotekSettings = (() => {
    };
    if(mode==='list')return head('Pengaturan')+listView(d,tabs);
    if(mode==='detail'){const t=tabs.find(x=>x[0]===tab)||tabs[0];return '<div class="subhead"><button type="button" class="subback" data-a="setback" aria-label="Kembali">'+icon('back',22)+'</button><h1>'+h(t[1])+'</h1></div>'+body()}
-   return head('Pengaturan')+nav+body();
+   return head('Pengaturan')+body();
   }
   function receiptValues(form,logo){
    const fd=new FormData(form);fd.delete('logoFile');
@@ -104,5 +55,5 @@ const ApotekSettings = (() => {
     canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/webp',.85);
    } finally {source.close()}
   }
-return { connectionView, loginView, updateLoginBrand, ownerForm, passwordForm, updateLogoTile, receiptPreview, settingsView, receiptValues, resizeLogo };
+return { updateLogoTile, receiptPreview, settingsView, receiptValues, resizeLogo };
 })();

@@ -1,29 +1,26 @@
 (() => {
   const db = ApotekData;
   const {h,rp,date,nomor,head,btn,ib,field,icon,line,ticket,photo,search,empty,formEnd,logoUrl} = ApotekUI;
-  const {management,managementRows,stockInForm,batchList,batchForm,productForm,supplierForm,employeeForm,contact,exportCsv,exportPdf,exportChooser,mg,goPage,reminders,stockLevel,expiryNotice,expiryInner,today} = ApotekManagement;
-  const {connectionView,loginView,updateLoginBrand,ownerForm,passwordForm,settingsView,receiptValues,receiptPreview,resizeLogo,updateLogoTile} = ApotekSettings;
+  const {management,managementRows,stockInForm,batchList,batchForm,productForm,supplierForm,contact,exportCsv,exportPdf,exportChooser,mg,goPage,reminders,stockLevel,expiryNotice,expiryInner,today} = ApotekManagement;
+  const {settingsView,receiptValues,receiptPreview,resizeLogo,updateLogoTile} = ApotekSettings;
   const {renderNavigation,selectMenu,toggleMenu,closeMenu,preload} = ApotekNavigation;
   const $=s=>document.querySelector(s),dlg=$('#dialog');
-  const brandKey='toko.brand';
+  const brandKey='figiha.brand';
   function loadBrand(){
    try{const v=JSON.parse(localStorage.getItem(brandKey)||'null');if(v&&typeof v.name==='string'&&v.name)return {name:v.name,logo:typeof v.logo==='string'?v.logo:''}}catch{}
    return {name:'Toko Bangunan',logo:''};
   }
-  const navKey='toko.nav';
-  function saveNav(){try{const m=data.me;localStorage.setItem(navKey,JSON.stringify({name:m.name,owner:Boolean(m.owner),employee_code:m.employee_code||'',menus:m.menus||[]}))}catch{}}
-  function loadNav(){try{const v=JSON.parse(localStorage.getItem(navKey)||'null');if(v&&typeof v.name==='string'&&Array.isArray(v.menus))return v}catch{}return null}
   function saveBrand(){try{localStorage.setItem(brandKey,JSON.stringify(brand))}catch{}}
-  const NAVORDER=['kasir','stok','laporan','riwayat','suplier','pegawai','pengaturan'],mobileUI=()=>matchMedia('(max-width:999px)').matches;
+  const NAVORDER=['kasir','stok','laporan','riwayat','suplier','pengaturan'],mobileUI=()=>matchMedia('(max-width:999px)').matches;
   let navDir='r',settingsOpen=false,subPushed=false,navSlide=false;
   const isTab=m=>(document.querySelector('#bottomnav')?.dataset.ids||'').split(',').includes(m);
-  const SUBMENUS=['suplier','riwayat','pegawai'];
-  let data,page=location.hash.slice(1).split('/')[0]||'kasir',query='',category='Semua',sort='default',available=false,cart={},discount=0,cartKey='',orderId='',settingsTab='bisnis',editing=null,currentSale=null,authError='',pending=false,timer,busy=false;
-  {const sb=location.hash.slice(1).split('/')[1];if(page==='pengaturan'&&(sb==='bisnis'||sb==='akun')){settingsTab=sb;settingsOpen=true}}
+  const SUBMENUS=['suplier','riwayat'];
+  let data,page=location.hash.slice(1).split('/')[0]||'kasir',query='',category='Semua',sort='default',available=false,cart={},discount=0,cartKey='',orderId='',settingsTab='bisnis',editing=null,currentSale=null,pending=false,timer,busy=false;
+  {const sb=location.hash.slice(1).split('/')[1];if(page==='pengaturan'&&sb==='bisnis'){settingsTab=sb;settingsOpen=true}}
   let rootIsKasir=page==='kasir';
   const histDepth=()=>history.state?.d||0;
   const isSubPage=()=>Boolean(data&&mobileUI()&&((page==='pengaturan'&&settingsOpen)||(SUBMENUS.includes(page)&&!isTab(page))));
-  let brand=loadBrand(),draftLogo='',refreshId=0,employeeDraftId='',logoTask=null;
+  let brand=loadBrand(),draftLogo='',refreshId=0,logoTask=null;
   if(page==='keranjang')page='kasir';
   const mq=matchMedia('(max-width:720px)');let cartPushed=false;
   const cartPageOpen=()=>Boolean(data&&page==='kasir'&&mq.matches&&location.hash==='#keranjang');
@@ -31,14 +28,7 @@
   function openCartPage(){if(!mq.matches){$('#cart')?.scrollIntoView({behavior:'smooth'});return}cartPushed=true;location.hash='keranjang';syncCartPage();$('#cart')?.scrollTo?.(0,0)}
   function leaveCart(){if(!cartPageOpen())return;if(cartPushed){cartPushed=false;history.back()}else{history.replaceState(null,'',location.pathname+location.search+'#kasir');syncCartPage()}}
   const backArrow='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-  let dbUnlocked=false,afterUnlock=null,unlockKind='db';
-  const owner=()=>Boolean(data?.me?.owner);
-  function askUnlock(next,kind='db'){
-   afterUnlock=next;unlockKind=kind;
-   const text=kind==='owner'?'untuk mengedit akun pemilik.':'untuk membuka pengaturan database.';
-   modal('Konfirmasi kata sandi','<form id="unlockform"><p class="note">Masukkan kata sandi akun <b>'+h(data.me.name)+'</b> '+text+'</p>'+field('Kata sandi','password','',{type:'password',required:true,extra:'autocomplete="current-password"',placeholder:'Kata sandi akun Anda'})+formEnd(kind==='owner'?'Lanjutkan':'Buka database')+'</form>');
-  }
-  const allowed=m=>Boolean(data&&Object.hasOwn(db.menus,m)&&(owner()||m!=='pegawai'&&data.me.menus.includes(m)));
+  const allowed=m=>Boolean(data&&Object.hasOwn(db.menus,m));
   const product=id=>data.products.find(p=>p.id===id);
   const avail=p=>p.sellable??p.stock;
   const asForm=form=>Object.fromEntries(new FormData(form));
@@ -88,7 +78,7 @@
    if(!dlg.open)dlg.showModal();
    setTimeout(()=>{if(seq!==modalSeq||!dlg.open)return;const mb=dlg.querySelector('.modalbody');if(!mb)return;mb.className='modalbody in';mb.removeAttribute('aria-busy');mb.removeAttribute('inert');mb.innerHTML=body},wasOpen?260:420);
   }
-  function hideDialog(){modalSeq++;afterUnlock=null;dlg.classList.remove('page','sheet');if(dlg.open)dlg.close();dlg.replaceChildren();editing=null}
+  function hideDialog(){modalSeq++;dlg.classList.remove('page','sheet');if(dlg.open)dlg.close();dlg.replaceChildren();editing=null}
   // layar yang bisa digambar ulang dengan data terbaru saat kembali
   function view(draw){draw();const top=stack[stack.length-1];if(top)top.draw=draw}
   function showEntry(entry){
@@ -116,14 +106,14 @@
   });
   if(history.state?.dlg)history.go(-history.state.dlg);
   function loadDraft(){
-   const key='figiha.cart.'+(db.config()?.url||'demo')+'.'+data.me.id;
+   const key='figiha.cart.'+'demo'+'.'+data.me.id;
    if(key===cartKey)return;cartKey=key;const draft=JSON.parse(sessionStorage.getItem(key)||'{}');cart=draft.cart||{};discount=draft.discount||0;orderId=draft.id||db.uuid();pending=Boolean(draft.pending);
   }
   function saveDraft(){sessionStorage.setItem(cartKey,JSON.stringify({cart,discount,id:orderId,pending}))}
   function resetDraft(){cart={};discount=0;orderId=db.uuid();pending=false;saveDraft()}
   function cartLines(){return Object.entries(cart).map(([id,qty])=>({p:product(id),qty})).filter(x=>x.p&&x.qty>0)}
   function totals(){let lines=cartLines(),sub=lines.reduce((n,{p,qty})=>n+p.price*qty,0),qty=lines.reduce((n,x)=>n+x.qty,0);return {sub,qty,total:Math.max(0,sub-discount),lines}}
-  const loaderText={stok:'Mengambil stok & batch dari server',suplier:'Mengambil data suplier dari server',pegawai:'Mengambil data pegawai dari server',riwayat:'Mengambil riwayat transaksi dari server',laporan:'Mengambil data penjualan dari server',kasir:'Mengambil katalog produk dari server'};
+  const loaderText={stok:'Mengambil stok & batch dari server',suplier:'Mengambil data suplier dari server',riwayat:'Mengambil riwayat transaksi dari server',laporan:'Mengambil data penjualan dari server',kasir:'Mengambil katalog produk dari server'};
   const loadingBlock=()=>'<div class="tableloading"><svg class="spinner" viewBox="0 0 50 50" aria-hidden="true"><circle class="track" cx="25" cy="25" r="20"/><circle class="arc" cx="25" cy="25" r="20"/></svg><b>Memuat data...</b><span>'+(loaderText[page]||'Mengambil data dari server')+'</span></div>';
   function mobileSkeleton(){
    const b=(cls)=>'<i class="sk '+cls+'"></i>',status='<span class="sr" role="status">Memuat data…</span>';
@@ -143,23 +133,16 @@
   }
   async function refresh(){
    const id=++refreshId;
-   if(!db.session()){
-    data=null;currentSale=null;$('#print').innerHTML='';close();render();
-    try{const publicBrand=await db.branding();if(id===refreshId&&publicBrand&&!data){const changed=publicBrand.name!==brand.name||publicBrand.logo!==brand.logo;brand=publicBrand;saveBrand();if(changed&&!document.querySelector('#loginform input:not(:placeholder-shown)'))render();else{renderNavigation(null,page,brand,allowed);updateLoginBrand(brand.name,brand.logo)}}}
-    catch{}
-    return;
-   }
    try{
     const first=!data;
     const skel=first&&page!=='pengaturan';
     if(skel)$('#main').innerHTML=skeleton();
     const [fresh]=await Promise.all([db.state(),new Promise(r=>setTimeout(r,skel?skeletonMs:0))]);if(id!==refreshId)return;
-    data=fresh;brand={name:data.settings.name,logo:data.settings.logo||''};saveBrand();saveNav();authError='';loadDraft();
+    data=fresh;brand={name:data.settings.name,logo:data.settings.logo||''};saveBrand();loadDraft();
     draftLogo=brand.logo;
-    if(!owner()&&settingsTab!=='bisnis')settingsTab='bisnis';
     if(allowed('stok')){await syncDismissed();if(id!==refreshId)return;pruneDismissed()}render();if(first)showTableLoading();checkExpiry();
    }catch(e){
-    if(id!==refreshId)return;data=null;close();currentSale=null;$('#print').innerHTML='';authError=e.message;render();
+    if(id!==refreshId)return;data=null;close();currentSale=null;$('#print').innerHTML='';render();feedback(e.message,'error');
    }
   }
   const loadMs=1000,skeletonMs=700;
@@ -212,14 +195,14 @@
   // Ambil data terbaru dari perangkat lain tanpa mengganggu yang sedang diketik.
   let syncing=false;
   async function quietSync(){
-   if(syncing||busy||!data||!db.session()||document.hidden)return;
+   if(syncing||busy||!data||document.hidden)return;
    syncing=true;
    try{
     await syncDismissed();
     const id=refreshId,fresh=await db.state();
     const typing=document.activeElement?.matches('input,textarea,select');
     if(id===refreshId&&data&&!busy&&!dlg.open&&!typing&&JSON.stringify(fresh)!==JSON.stringify(data)){
-     data=fresh;brand={name:data.settings.name,logo:data.settings.logo||''};saveBrand();saveNav();draftLogo=brand.logo;
+     data=fresh;brand={name:data.settings.name,logo:data.settings.logo||''};saveBrand();draftLogo=brand.logo;
      const y=scrollY;render();scrollTo(0,y);
     }
     if($('#expbox'))renderExpiry();else updateBell();
@@ -299,23 +282,21 @@
   });
   function nav(m){
    if(!allowed(m))return;
-   if(mobileUI()&&m==='kasir'&&rootIsKasir&&histDepth()>0&&!isSubPage()){selectMenu();cartPushed=false;dbUnlocked=false;navDir='l';history.go(-histDepth());return}
-   selectMenu();cartPushed=false;dbUnlocked=false;const prevPage=page,fromList=page==='pengaturan'&&!settingsOpen;settingsOpen=false;navDir=NAVORDER.indexOf(m)<NAVORDER.indexOf(page)?'l':'r';page=m;mg.search='';mg.pg={};draftLogo=data.settings.logo||'';
+   if(mobileUI()&&m==='kasir'&&rootIsKasir&&histDepth()>0&&!isSubPage()){selectMenu();cartPushed=false;navDir='l';history.go(-histDepth());return}
+   selectMenu();cartPushed=false;const prevPage=page,fromList=page==='pengaturan'&&!settingsOpen;settingsOpen=false;navDir=NAVORDER.indexOf(m)<NAVORDER.indexOf(page)?'l':'r';page=m;mg.search='';mg.pg={};draftLogo=data.settings.logo||'';
    if(mobileUI()){if(fromList&&!isTab(m)){navDir='r';navSlide=true}const d=histDepth();if(m!==prevPage)history.pushState({d:d+1},'','#'+m);else history.replaceState({d},'','#'+m)}else if(location.hash!=='#'+m)location.hash=m;
    renderSwap();
   }
   function render(){
    clearTimeout(swapTimer);clearTimeout(pageTimer);$('#main')?.removeAttribute('aria-busy');
-   if(data&&!allowed(page))page=Object.keys(db.menus).find(allowed)||'noaccess';
-   document.title=(data?db.menus[page]||'Akun':'Masuk')+' · '+(brand.name||'Toko Bangunan');
-   if(page!=='pengaturan')dbUnlocked=false;
-   if(settingsTab==='koneksi'&&!dbUnlocked)settingsTab='bisnis';
+   if(data&&!allowed(page))page='kasir';
+   document.title=(db.menus[page]||'Kasir')+' · '+(brand.name||'Toko Bangunan');
    $('#header').className='sitehead';
    renderNavigation(data?.me,page,brand,allowed);
    syncCartPage();
    document.body.classList.toggle('subpage',isSubPage());
-   if(!data){$('#main').innerHTML=loginView('',brand.name,brand.logo);if(authError){feedback(authError,'error');authError=''}return}
-   $('#main').innerHTML=page==='kasir'?pos():page==='pengaturan'?settingsView(data,settingsTab,draftLogo,mobileUI()?(settingsOpen?'detail':'list'):''):page==='noaccess'?empty('Belum ada menu yang diizinkan','Hubungi pemilik untuk mengatur akses akun Anda.'):asSub(management(page,data));
+   if(!data){$('#main').innerHTML=empty('Data tidak dapat dimuat','Muat ulang halaman untuk mencoba lagi.');return}
+   $('#main').innerHTML=page==='kasir'?pos():page==='pengaturan'?settingsView(data,settingsTab,draftLogo,mobileUI()?(settingsOpen?'detail':'list'):''):asSub(management(page,data));
    updateBell();
   }
   function asSub(html){
@@ -326,12 +307,7 @@
    navSlide=true;
    if(histDepth()>0){history.back();return}
    history.replaceState({d:0},'',location.pathname+location.search+'#pengaturan');
-   navDir='l';page='pengaturan';settingsOpen=false;dbUnlocked=false;renderSwap();
-  }
-  function signOut(){
-   db.logout();try{localStorage.removeItem(navKey)}catch{}const closed=close();dbUnlocked=false;data=null;authError='';cartKey='';currentSale=null;cart={};pending=false;settingsTab='bisnis';settingsOpen=false;
-   page='kasir';rootIsKasir=true;
-   return closed.then(()=>{history.replaceState({d:0},'',location.pathname+location.search);return refresh()});
+   navDir='l';page='pengaturan';settingsOpen=false;renderSwap();
   }
   function pos(){
    const dt='<div class="date">'+icon('calendar',18)+'<span class="dlong">'+date(Date.now(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</span><span class="dshort">'+date(Date.now(),{day:'numeric',month:'short',year:'numeric'})+'</span></div>';
@@ -353,7 +329,7 @@
   function repage(){
    const y=scrollY;
    if(page==='laporan')render();
-   else{const box=$('#mgrows');if(!box)return;box.innerHTML=managementRows(page==='pengaturan'?'pegawai':page,data)}
+   else{const box=$('#mgrows');if(!box)return;box.innerHTML=managementRows(page,data)}
    if(page==='laporan')scrollTo(0,y);
    showTableLoading();
   }
@@ -447,14 +423,11 @@
    await Promise.allSettled(Array.from(printArea.querySelectorAll('img'),img=>img.decode()));
    window.print();
   }
-  function account(){const m=data.me;modal('Akun pengguna',line('Nama',m.name)+line('Peran',m.owner?'Pemilik':'Pegawai')+line('Penyimpanan',db.config()?'Database online':'Hanya di perangkat ini')+'<div class="actions">'+(allowed('pengaturan')?btn('opensettings','Pengaturan','pengaturan'):'')+btn('logout','Keluar akun','logout')+'</div>')}
   function edit(kind,id){
-   const [key,label,form]={product:['products','produk',productForm],supplier:['suppliers','suplier',supplierForm],employee:['staff','pegawai',employeeForm]}[kind];
-   if(kind==='employee'&&!owner())return;
+   const [key,label,form]={product:['products','produk',productForm],supplier:['suppliers','suplier',supplierForm]}[kind];
    const draftId=id||db.uuid();
    view(()=>{
     editing=id?data[key].find(x=>x.id===id):null;
-    if(kind==='employee')employeeDraftId=draftId;
     modal(editing?'Edit '+(kind==='product'?'Produk '+editing.name:label):'Tambah '+label,form(editing||undefined,data),'page');
    });
   }
@@ -463,15 +436,11 @@
   }
   const confirmForms={
    businessform:['Simpan perubahan?','Identitas toko dan isi struk akan diperbarui.','Simpan','check'],
-   configform:['Simpan koneksi database?','Koneksi baru akan dipakai dan Anda perlu masuk kembali.','Simpan','database'],
-   employeeform:['Simpan akun?','Data akun login ini akan disimpan.','Simpan','check'],
-   passwordform:['Simpan kata sandi?','Kata sandi akun ini akan diganti.','Simpan','lock'],
    stockinform:['Tambah stok?','Barang masuk akan dicatat di stok dan laporan.','Tambah','plus'],
    batchform:['Simpan perubahan?','Perubahan jumlah akan dicatat di laporan keluar masuk.','Simpan','check'],
    productform:()=>editing?['Simpan perubahan produk?','Nama, harga, dan stok produk ini akan diperbarui.','Simpan','check']:['Tambah produk baru?','Produk baru akan ditambahkan ke daftar stok.','Tambah','plus'],
    supplierform:()=>editing?['Simpan perubahan suplier?','Data suplier ini akan diperbarui.','Simpan','check']:['Tambah suplier baru?','Suplier baru akan ditambahkan ke daftar.','Tambah','plus'],
-   discountform:['Terapkan diskon?','Potongan harga akan dikurangkan dari total pembayaran.','Terapkan','check'],
-   ownerform:['Buat akun pemilik?','Akun ini akan dipakai untuk masuk dan mengelola data toko.','Buat akun','user']
+   discountform:['Terapkan diskon?','Potongan harga akan dikurangkan dari total pembayaran.','Terapkan','check']
   };
   let askOpen=null;
   function askConfirm(title,text,okLabel='Ya',iconName='check'){
@@ -486,26 +455,6 @@
     document.body.append(d);d.showModal();d.querySelector('[data-ask="yes"]').focus();
    });
    return askOpen;
-  }
-  function askPassword(text){
-   return new Promise(resolve=>{
-    const d=document.createElement('dialog');d.className='askdlg';
-    d.innerHTML='<span class="askicon">'+icon('lock',26)+'</span><h2>Konfirmasi kata sandi</h2><p>Masukkan kata sandi akun <b>'+h(data.me.name)+'</b> '+text+'</p><div class="askpw">'+field('Kata sandi','password','',{type:'password',placeholder:'Kata sandi akun Anda',extra:'autocomplete="current-password"'})+'<p class="error" role="alert"></p></div><div class="actions"><button type="button" class="btn" data-ask="no">Batal</button><button type="button" class="btn dark" data-ask="yes">Lanjutkan</button></div>';
-    let done=false,checking=false;
-    const input=()=>d.querySelector('input'),say=m=>{d.querySelector('.error').textContent=m};
-    const finish=v=>{if(done)return;done=true;d.classList.add('closing');setTimeout(()=>{d.close();d.remove();resolve(v)},170)};
-    const verify=async()=>{
-     if(checking)return;const pw=input().value;if(!pw){say('Isi kata sandi.');return}
-     checking=true;const yes=d.querySelector('[data-ask="yes"]');yes.classList.add('loading');yes.disabled=true;say('');
-     try{await db.login(data.me.username||data.me.employee_code,pw);finish(true)}
-     catch(e){say(/jaringan|fetch|network|timeout|50\d/i.test(e.message)?e.message:'Kata sandi salah.');input().select()}
-     finally{checking=false;yes.classList.remove('loading');yes.disabled=false}
-    };
-    d.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(!b){if(e.target===d)finish(false);return}if(b.dataset.ask==='yes')verify();else finish(false)});
-    d.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();verify()}});
-    d.addEventListener('cancel',e=>{e.preventDefault();finish(false)});
-    document.body.append(d);d.showModal();input().focus();
-   });
   }
   let clearing=false;
   function clearCart(){
@@ -551,25 +500,16 @@
    try{const s=await db.checkout(payload.id,payload.items,payload.discount,payload.paid,payload.method);resetDraft();sessionStorage.removeItem(cartKey+'.payment');await refresh();await close();leaveCart();stockFx(before,1700);await doneFx(s.total);const low=payload.items.map(i=>product(i.id)).filter(p=>p&&stockLevel(p));feedback(low.length?'Pembayaran berhasil. Stok menipis: '+low.map(p=>p.name+' (sisa '+avail(p)+')').join(', '):'Pembayaran berhasil.');showReceipt(s)}
    catch(e){if(!/jaringan|fetch|network|timeout|502|503|504/i.test(e.message)){pending=false;saveDraft();sessionStorage.removeItem(cartKey+'.payment')}throw e}
   }
-  function err(e,form){if(form?.id==='loginform'){feedback(e.message,'error');return}let el=form?.querySelector('.error')||(dlg.open?dlg.querySelector('.error'):null);if(el)el.textContent=e.message;else feedback(e.message,'error')}
-  document.addEventListener('click',e=>{
-   const t=e.target.closest('.pwtoggle');if(!t)return;
-   const input=t.parentElement.querySelector('input'),show=input.type==='password';
-   input.type=show?'text':'password';t.classList.toggle('on',show);t.setAttribute('aria-label',show?'Sembunyikan kata sandi':'Tampilkan kata sandi');
-  });
+  function err(e,form){let el=form?.querySelector('.error')||(dlg.open?dlg.querySelector('.error'):null);if(el)el.textContent=e.message;else feedback(e.message,'error')}
   document.addEventListener('click',async e=>{
    const button=e.target.closest('[data-a]');if(!button||button.disabled||busy)return;const a=button.dataset.a,id=button.dataset.id;
-   if(['confirmdelete','test','retry','confirmpay'].includes(a))button.classList.add('loading');
-   if(dlg.open&&(['stockin','batches','batchedit','password'].includes(a)||a==='supplier'&&id||a==='stockpick'))pushNext=true;
+   if(['confirmdelete','retry','confirmpay'].includes(a))button.classList.add('loading');
+   if(dlg.open&&(['stockin','batches','batchedit'].includes(a)||a==='supplier'&&id||a==='stockpick'))pushNext=true;
    try{switch(a){
    case 'togglemenu':toggleMenu();break;case 'closemenu':closeMenu();break;case 'togglegroup':button.closest('.snav-group').classList.toggle('collapsed');button.setAttribute('aria-expanded',String(!button.closest('.snav-group').classList.contains('collapsed')));break;
-   case 'setup-owner':if(!data&&db.needsOwner())modal('Siapkan akun pemilik demo',ownerForm());break;
-   case 'password':if(owner()){
-    view(()=>{editing=data.staff.find(s=>s.id===id);if(editing)modal('Atur kata sandi',passwordForm(editing))});
-   }break;
    case 'clearlogo':{if(!await askConfirm('Hapus logo?','Logo akan dilepas dari website dan struk setelah pengaturan disimpan.','Hapus','trash'))break;const f=$('#businessform');if(f){draftLogo='';f.elements.logoFile.value='';updateLogoTile('');$('#receipt-preview').innerHTML=receiptPreview(receiptValues(f,''))}break}
    case 'nav':nav(id);break;case 'notif':openExpiry();break;case 'expdel':removeExpiry([id]);break;case 'expselect':expSelecting=!expSelecting;expSelected=new Set();renderExpiry();break;case 'expcheck':if(expSelected.has(id))expSelected.delete(id);else expSelected.add(id);renderExpiry();break;case 'expall':{const keys=activeExpiring().map(x=>x.key);expSelected=keys.every(k=>expSelected.has(k))?new Set():new Set(keys);renderExpiry();break}case 'expdelsel':removeExpiry([...expSelected]);break;case 'expclear':removeExpiry(activeExpiring().map(x=>x.key));break;case 'expreset':saveDismissed(new Set());renderExpiry();break;case 'expgo':await close();nav('stok');break;case 'home':if(data)nav(Object.keys(db.menus).find(allowed));break;
-   case 'account':selectMenu();account();break;case 'close':await back();break;
+   case 'close':await back();break;
    case 'category':category=id;render();catalogSwap();break;case 'add':case 'minus':{if(a==='minus'&&cart[id]===1&&!pending&&product(id)){askRemove(id);break}const before=totals().qty,had=(cart[id]||0)>0;changeQty(id,a);if(a==='add'&&button.closest('.card')&&totals().qty>before)cartFx(button,id,!had);break}
    case 'cancelsale':{if(pending){feedback('Selesaikan pemeriksaan pembayaran sebelumnya.','error');break}if(!totals().qty||clearing)break;if(await askConfirm('Batalkan transaksi?','Semua produk di keranjang akan dihapus dan diskon direset.','Batalkan','trash'))clearCart();break}
    case 'searchgo':runSearch(id);break;
@@ -592,7 +532,6 @@
    case 'receipt':showReceipt(data.sales.find(s=>s.id===id));break;case 'print':if(await askConfirm('Cetak struk?','Struk akan dikirim ke dialog cetak browser.','Cetak','print')){busy=true;await doPrint()}break;
    case 'deleteproduct':{const p=data.products.find(x=>x.id===id);if(p)modal('Hapus produk','<p class="note">Produk <b>'+h(p.name)+'</b> akan dihapus permanen dari daftar stok. Riwayat transaksi yang sudah ada tidak berubah.</p><p class="error" role="alert"></p><div class="actions">'+btn('close','Batal')+btn('confirmdelete','Hapus','trash','dark',p.id)+'</div>');break}
    case 'confirmdelete':{const p=data.products.find(x=>x.id===id);if(!p)break;busy=true;await db.remove('products',p.id,p.rev);await close();await trashFx([...document.querySelectorAll('#mgrows tr')].find(r=>r.querySelector('[data-a="deleteproduct"]')?.dataset.id===p.id));await refresh();feedback('Produk dihapus.');break}
-   case 'employee':if(id&&data.staff.find(x=>x.id===id)?.owner){askUnlock(()=>edit('employee',id),'owner');break}edit(a,id);break;
    case 'product':case 'supplier':edit(a,id);break;
    case 'stockin':view(()=>{const p=product(id);if(p){editing=p;modal('Tambah stok '+p.name,stockInForm(p,data),'page')}});break;
    case 'batches':view(()=>{const p=product(id);if(p){editing=p;modal('Tambah stok '+p.name,batchList(p,data),'page')}});break;
@@ -603,50 +542,27 @@
    case 'stockpick':view(()=>modal('Pilih produk','<input type="search" id="picksearch" class="control" placeholder="Cari nama produk atau SKU…" aria-label="Cari produk"><div class="picklist">'+data.products.map(p=>'<button type="button" class="pickitem" data-a="stockin" data-id="'+h(p.id)+'"><span><b>'+h(p.name)+'</b><small>'+h(p.sku)+'</small></span><small>Stok '+h(p.stock)+'</small></button>').join('')+'</div>','page'));break;
    case 'reptab':mg.rep=id;mg.search='';render();break;
    case 'contact':view(()=>{const s=data.suppliers.find(s=>s.id===id);modal(s.name,contact(s,data.products)+(allowed('suplier')?'<div class="actions">'+btn('supplier','Edit suplier','edit','',s.id)+'</div>':''))});break;
-   case 'export':modal('Ekspor laporan',exportChooser());break;case 'export-csv':if(await askConfirm('Ekspor laporan CSV?','File CSV akan diunduh sesuai periode yang dipilih.','Ekspor','download')){exportCsv(data);close()}break;case 'export-pdf':if(await askConfirm('Ekspor laporan PDF?','File PDF akan diunduh sesuai periode yang dipilih.','Ekspor','download')){exportPdf(data);close()}break;case 'setback':closeSub();break;case 'setopen':case 'tab':{const go=()=>{settingsTab=id;if(a==='setopen'){settingsOpen=true;navSlide=true;history.pushState({d:histDepth()+1},'','#pengaturan/'+id)}draftLogo=data.settings.logo||'';mg.search='';mg.pg={};renderSwap()};if(id==='koneksi'&&!dbUnlocked){askUnlock(go);break}if(id!=='koneksi')dbUnlocked=false;go();break}case 'opensettings':await close();nav('pengaturan');break;
-   case 'connection':if(owner()&&!dbUnlocked)askUnlock(()=>modal('Pengaturan database',connectionView()));else if(owner()||!db.config())modal('Pengaturan database',connectionView());break;
-   case 'test':{let f=button.closest('form');if(!f.reportValidity())return;busy=true;button.disabled=true;let v=asForm(f);await db.testConfig(db.parseConfig(v.url,v.key));f.querySelector('.error').textContent='';feedback('Koneksi, skema database, dan fungsi login siap.');break}
-   case 'copycfg':{const t=$('#cfgcode');if(t){try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand('copy')}feedback('Kode disalin.')}break}
-   case 'logout':if(await askConfirm('Keluar dari akun?','Anda perlu masuk lagi untuk memakai aplikasi.','Keluar','logout'))await signOut();break;
-   case 'disconnect':if(owner()&&await askConfirm('Putuskan database?','Aplikasi akan kembali ke mode demo dan Anda keluar dari akun.','Putuskan','database')){db.disconnect();brand={name:'Toko Bangunan',logo:''};try{localStorage.removeItem(brandKey)}catch{}await signOut()}break;
-   }}catch(ex){err(ex,button.closest('form'))}finally{busy=false;button.classList.remove('loading');if(a==='test')button.disabled=false}
+   case 'export':modal('Ekspor laporan',exportChooser());break;case 'export-csv':if(await askConfirm('Ekspor laporan CSV?','File CSV akan diunduh sesuai periode yang dipilih.','Ekspor','download')){exportCsv(data);close()}break;case 'export-pdf':if(await askConfirm('Ekspor laporan PDF?','File PDF akan diunduh sesuai periode yang dipilih.','Ekspor','download')){exportPdf(data);close()}break;case 'setback':closeSub();break;case 'setopen':case 'tab':{const go=()=>{settingsTab=id;if(a==='setopen'){settingsOpen=true;navSlide=true;history.pushState({d:histDepth()+1},'','#pengaturan/'+id)}draftLogo=data.settings.logo||'';mg.search='';mg.pg={};renderSwap()};go();break}case 'opensettings':await close();nav('pengaturan');break;
+   }}catch(ex){err(ex,button.closest('form'))}finally{busy=false;button.classList.remove('loading')}
   });
   document.addEventListener('submit',async e=>{
-   e.preventDefault();if(busy)return;const form=e.target,v=asForm(form),fd=new FormData(form),submit=e.submitter,b=form.id;if(confirmForms[b]){busy=true;const cf=typeof confirmForms[b]==='function'?confirmForms[b]():confirmForms[b];let ok=await askConfirm(...cf);if(ok&&((b==='employeeform'&&editing)||b==='passwordform'))ok=await askPassword(b==='passwordform'?'untuk mengganti kata sandi akun ini.':'untuk menyimpan perubahan akun ini.');busy=false;if(!ok)return}busy=true;if(submit){submit.disabled=true;submit.classList.add('loading')}let error=form.querySelector('.error');if(error)error.textContent='';
+   e.preventDefault();if(busy)return;const form=e.target,v=asForm(form),fd=new FormData(form),submit=e.submitter,b=form.id;if(confirmForms[b]){busy=true;const cf=typeof confirmForms[b]==='function'?confirmForms[b]():confirmForms[b];let ok=await askConfirm(...cf);busy=false;if(!ok)return}busy=true;if(submit){submit.disabled=true;submit.classList.add('loading')}let error=form.querySelector('.error');if(error)error.textContent='';
    try{
    if(b==='filterform'){sort=v.sort||'default';available=v.stockmode==='available';close();render();if(page==='kasir')catalogSwap();return}
    if(b==='discountform'){discount=Number(v.discount);close();updateCart();return}
    if(b==='paymentform'){const {total}=totals(),paid=Number(v.paid);pendingPay={id:orderId,items:totals().lines.map(({p,qty})=>({id:p.id,qty,price:p.price})),discount,paid,method:v.method};modal('Selesaikan pembayaran?','<p class="note">Pastikan pesanan dan nominal sudah benar sebelum menyelesaikan pembayaran.</p>'+line('Metode',v.method)+line('Total pembayaran',rp(total))+line('Uang diterima',rp(paid))+line('Kembalian',rp(paid-total))+'<p class="error" role="alert"></p><div class="actions">'+btn('pay','Kembali')+btn('confirmpay','Selesaikan','check','dark')+'</div>');return}
-   if(b==='unlockform'){try{await db.login(data.me.username||data.me.employee_code,v.password)}catch(e){throw /jaringan|fetch|network|timeout|50\d/i.test(e.message)?e:Error('Kata sandi salah.')}if(unlockKind==='db')dbUnlocked=true;const go=afterUnlock;afterUnlock=null;await close();go?.();return}
-   if(b==='ownerform'){await db.setupDemoOwner(v,v.password);await close();cartKey='';await refresh();return}
-   if(b==='loginform'){await db.login(v.identifier,v.password);cartKey='';authError='';await refresh();feedback('Berhasil masuk.');return}
-   if(b==='passwordform'){await db.setPassword(editing.id,v.password);await refresh();await back();feedback('Kata sandi disimpan.');return}
-   if(b==='configform'){await db.connect(db.parseConfig(v.url,v.key));authError='';cartKey='';await close();await refresh();feedback('Database terhubung. Masuk dengan akun pemilik database.');return}
    if(b==='stockinform'||b==='batchform'){
     await db.stock(form.dataset.pid,editing.rev,b==='stockinform'?'in':'adjust',v);await refresh();await back();feedback(b==='stockinform'?'Stok ditambahkan.':'Perubahan disimpan.');return;
    }
    if(b==='businessform'){
     if(logoTask)await logoTask;
-    const values=receiptValues(form,draftLogo);if(!values.name)throw Error('Isi nama toko.');
+    const values=receiptValues(form,draftLogo);if(!values.name)throw Error('Isi nama apotek.');
     await db.save('settings',data.settings.id,data.settings.rev,values);
    }
-   else{let kind={productform:'products',supplierform:'suppliers',employeeform:'staff'}[b];if(!kind)return;
+   else{let kind={productform:'products',supplierform:'suppliers'}[b];if(!kind)return;
    if(b==='productform'){v.image=await readPhoto(fd.get('upload'));delete v.upload;for(let n of ['stock','minimum','cost','price'])v[n]=Number(v[n]);if(editing)v.stock=editing.stock;v.sku=v.sku.trim();if(!v.sku||!v.unit.trim())throw Error('Isi SKU dan satuan penjualan.')}
    if(!v.name.trim())throw Error('Nama wajib diisi.');
-   if(b==='employeeform'){
-    if(!owner())throw Error('Hanya pemilik yang dapat mengatur akun.');
-    const {password,...profile}=v;
-    if(password&&new TextEncoder().encode(password).length>72)throw Error('Kata sandi maksimal 72 byte.');
-    profile.menus=fd.getAll('menus');profile.active=fd.has('active');
-    await db.save(kind,employeeDraftId,editing?.rev||0,profile);
-    if(password){
-     try{await db.setPassword(employeeDraftId,password)}
-     catch(e){await refresh();editing=data?.staff.find(s=>s.id===employeeDraftId);
-      if(editing)modal('Selesaikan aktivasi akun',passwordForm(editing,'Profil sudah tersimpan. '+e.message));
-      else feedback(e.message,'error');return;
-     }
-    }
-   }else await db.save(kind,editing?.id||db.uuid(),editing?.rev||0,v);
+   await db.save(kind,editing?.id||db.uuid(),editing?.rev||0,v);
    }
    await refresh();await back();feedback('Perubahan disimpan.');
    }catch(ex){err(ex,form)}finally{busy=false;if(submit){submit.disabled=false;submit.classList.remove('loading')}}
@@ -674,12 +590,11 @@
     const wasSub=isSubPage();
     let open=false;
     if(m==='pengaturan'&&sb){
-     const ok=sb==='bisnis'||(data.me.owner&&sb==='akun')||(data.me.owner&&sb==='koneksi'&&dbUnlocked);
+     const ok=sb==='bisnis';
      if(ok){open=true;settingsTab=sb}else history.replaceState(null,'',location.pathname+location.search+'#pengaturan');
     }
     if(m===page&&open===settingsOpen){syncCartPage();return}
     navDir='l';navSlide=wasSub||open||(SUBMENUS.includes(m)&&!isTab(m));page=m;settingsOpen=open;
-    if(!(open&&settingsTab==='koneksi'))dbUnlocked=false;
     subPushed=open||(SUBMENUS.includes(m)&&!isTab(m));
     renderSwap();return;
    }
@@ -688,8 +603,7 @@
   });
   mq.addEventListener?.('change',syncCartPage);
   window.addEventListener('storage',e=>{
-   if(e.key==='toko.supabase'){db.logout();cartKey='';authError='';refresh();return}
-   if(!db.config()&&e.key==='figiha.demo.v1'){if(!data||!dlg.open)refresh();else db.state().then(s=>{if(!s.me.owner&&(!s.me.menus.includes(page)||page==='pegawai')){close();refresh()}}).catch(()=>refresh())}
+   if(e.key==='figiha.demo.v1'&&(!data||!dlg.open))refresh();
   });
   document.addEventListener('focusin',e=>{if(e.target.classList?.contains('qtyinput'))e.target.select()});
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList?.contains('qtyinput')){e.preventDefault();e.target.blur()}});
@@ -698,10 +612,6 @@
   matchMedia('(max-width:999px)').addEventListener('change',()=>{if(data&&page==='pengaturan')render()});
   dlg.addEventListener('cancel',e=>{e.preventDefault();if(!busy)back()});
   dlg.addEventListener('close',()=>{if(dlg.open)return;if(stack.length)back();else{dlg.replaceChildren();editing=null}});
-  if(db.session()){
-   preload();
-   const cached=loadNav();
-   if(cached)renderNavigation(cached,page,brand,m=>Object.hasOwn(db.menus,m)&&(cached.owner||m!=='pegawai'&&cached.menus.includes(m)));
-  }
+  preload();
   refresh();
 })();

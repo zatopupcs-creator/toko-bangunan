@@ -20,7 +20,7 @@ const ApotekUI = (() => {
   const head=(title,action='')=>'<div class="pagehead"><div><h1>'+h(title)+'</h1></div>'+action+'<button type="button" class="bellbtn" data-a="notif" aria-label="Pengingat kedaluwarsa" hidden>'+icon('bell',20)+'<span class="bellbadge" hidden></span></button></div>';
   const empty=(title,desc='')=>'<div class="empty">'+icon('box',28)+'<strong>'+h(title)+'</strong>'+h(desc)+'</div>';
   const line=(label,value,cls='')=>'<div class="line '+cls+'"><span>'+h(label)+'</span><b>'+h(value)+'</b></div>';
-  function photo(p){let img=p.image||'';return /^(assets\/[\w-]+\.jpg$|data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$)/i.test(img)?'<img alt="'+h(p.name)+'" src="'+h(img)+'" loading="lazy" onerror="apotekBroken(this)">':'<span class="fallback">'+icon('pill',38)+'</span>'}
+  function photo(p){let img=p.image||'';return /^(assets\/[\w-]+\.jpg$|data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$)/i.test(img)?'<img alt="'+h(p.name)+'" src="'+h(img)+'" loading="lazy" onerror="apotekBroken(this)">':'<span class="fallback">'+icon('box',38)+'</span>'}
   const table=(headers,rows)=>'<div class="tablewrap"><table><thead><tr>'+headers.map(x=>'<th>'+h(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>{let i=0;return r.replace(/<td>/g,()=>'<td data-label="'+h(headers[i++]||'')+'">')}).join('')+'</tbody></table></div>';
   const row=(...cells)=>'<tr>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
   function logoUrl(value){

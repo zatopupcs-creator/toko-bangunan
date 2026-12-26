@@ -40,7 +40,8 @@ const ApotekSettings = (() => {
    };
    if(mode==='list')return head('Pengaturan')+listView(d,tabs);
    if(mode==='detail'){const t=tabs.find(x=>x[0]===tab)||tabs[0];return '<div class="subhead"><button type="button" class="subback" data-a="setback" aria-label="Kembali">'+icon('back',22)+'</button><h1>'+h(t[1])+'</h1></div>'+body()}
-   return head('Pengaturan')+body();
+   const nav='<div class="settingsnav">'+tabs.map(([id,l,ic])=>btn('tab',l,ic,tab===id?'dark':'',id)).join('')+'</div>';
+   return head('Pengaturan')+nav+body();
   }
   function receiptValues(form,logo){
    const fd=new FormData(form);fd.delete('logoFile');

@@ -1,8 +1,26 @@
 TOKO BANGUNAN
 
-Buka index.html, aplikasi langsung masuk ke halaman Kasir tanpa login.
-Semua data tersimpan di browser perangkat yang dipakai.
-Menghapus data browser akan menghapus data toko.
+Masuk dengan username "Toko Bangunan" (atau tokobangunan / TB-001), kata sandi admin123.
+Tanpa database, data tersimpan di browser perangkat itu saja.
 
-File database.sql, data-awal.sql, dan supabase-config.js tidak dipakai lagi,
-karena mode database online membutuhkan login.
+MENYAMBUNGKAN DATABASE (SUPABASE)
+Buat proyek Supabase BARU khusus toko. Jangan pakai proyek Apotek, karena nama tabelnya
+sama dan datanya akan tercampur.
+
+1. Buka supabase.com, lalu New project.
+2. Menu SQL Editor: salin seluruh isi database.sql, klik Run.
+3. Menu Edge Functions: buat fungsi lewat editor dengan nama persis  toko-akses
+   Ganti isinya dengan seluruh isi supabase/functions/toko-akses/index.ts, klik Deploy.
+4. Di pengaturan fungsi toko-akses, matikan "Verify JWT with legacy secret".
+5. SQL Editor lagi: salin seluruh isi data-awal.sql, klik Run.
+6. Ambil Project URL dan publishable key (tombol Connect, atau Project Settings > API Keys).
+   Isi di supabase-config.js pada baris paling bawah, menjadi:
+   globalThis.TOKO_SUPABASE = { url: 'https://xxxx.supabase.co', key: 'sb_publishable_xxxx' };
+   Jangan pernah memasukkan secret key atau service_role key.
+7. Unggah semua file (termasuk folder supabase) ke hosting/GitHub.
+8. Masuk, lalu SEGERA ganti kata sandi:
+   Pengaturan > Akun login > ikon pensil pada pemilik > Ganti kata sandi.
+
+Catatan:
+- Menjalankan data-awal.sql lagi akan mengembalikan kata sandi pemilik ke admin123.
+- Data yang sudah ada di browser tidak ikut pindah ke database online.

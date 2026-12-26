@@ -129,10 +129,11 @@ begin
  select jsonb_build_object(
  'me',(to_jsonb(s)-'email'-'auth_user_id')||jsonb_build_object('provisioned',s.auth_user_id is not null),
  'settings',(select data||jsonb_build_object('id',id,'rev',rev) from figiha.records where kind='settings'),
- 'products',coalesce((select jsonb_agg((case when canstock then data else data-'cost'-'batch'-'expiry' end)||jsonb_build_object('id',id,'rev',rev) order by data->>'name') from figiha.records where kind='products' and (canstock or s.menus&&array['kasir','suplier'])),'[]'),
+ 'products',coalesce((select jsonb_agg((case when canstock then data else (data-'cost'-'batch'-'expiry'-'batches')||jsonb_build_object('sellable',figiha.sellable(data)) end)||jsonb_build_object('id',id,'rev',rev) order by data->>'name') from figiha.records where kind='products' and (canstock or s.menus&&array['kasir','suplier'])),'[]'),
  'suppliers',coalesce((select jsonb_agg(data||jsonb_build_object('id',id,'rev',rev)) from figiha.records where kind='suppliers' and (canstock or 'suplier'=any(s.menus))),'[]'),
  'staff',coalesce((select jsonb_agg((to_jsonb(f)-'email'-'auth_user_id')||jsonb_build_object('provisioned',f.auth_user_id is not null) order by f.name) from figiha.staff f where s.owner),'[]'),
  'receiptLogos',coalesce((select jsonb_object_agg(id,image) from figiha.receipt_logos where s.owner or s.menus&&array['riwayat','laporan']),'{}'),
+ 'movements',coalesce((select jsonb_agg(data||jsonb_build_object('id',id,'at',created_at) order by seq desc) from figiha.movements where s.owner or 'laporan'=any(s.menus)),'[]'),
  'sales',coalesce((select jsonb_agg((case when s.owner or 'laporan'=any(s.menus) then data else figiha.strip_cost(data) end)||jsonb_build_object('id',id,'number',number,'at',created_at) order by created_at desc) from figiha.sales where s.owner or s.menus&&array['riwayat','laporan']),'[]')
  ) into result;return result;
 end $$;
@@ -168,6 +169,16 @@ begin
   if coalesce(p_data->>'supplier','')<>'' and not exists(select 1 from figiha.records where kind='suppliers' and id=(p_data->>'supplier')::uuid) then raise exception 'Suplier tidak ditemukan.'; end if;
  end if;
  if p_kind='settings' and p_id<>'00000000-0000-0000-0000-000000000001' then raise exception 'Pengaturan tidak valid.'; end if;
+ if p_kind='products' then
+  if p_rev=0 then
+   p_data:=(p_data-'batches')||jsonb_build_object('batches',figiha.batches(p_data-'batches'));
+   perform figiha.log_move(s.name,p_id,p_data,b,'masuk',(b->>'qty')::int,'Stok awal') from jsonb_array_elements(p_data->'batches') b;
+  else
+   select p_data||jsonb_build_object('stock',(r.data->>'stock')::int,'batches',figiha.batches(r.data)) into p_data from figiha.records r where r.kind='products' and r.id=p_id for update;
+   if p_data is null then raise exception 'Data telah berubah. Muat ulang dan coba lagi.'; end if;
+  end if;
+  p_data:=p_data-'batch'-'expiry';
+ end if;
  if p_rev=0 then insert into figiha.records(kind,id,data) values(p_kind,p_id,p_data);
  else update figiha.records set data=p_data,rev=rev+1 where kind=p_kind and id=p_id and rev=p_rev;
  if not found then raise exception 'Data telah berubah. Muat ulang dan coba lagi.'; end if;end if;
@@ -175,7 +186,7 @@ end $$;
 create unique index if not exists figiha_sku on figiha.records(lower(data->>'sku')) where kind='products';
 create or replace function public.figiha_checkout(p_id uuid,p_items jsonb,p_discount bigint,p_paid bigint,p_method text)
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare s figiha.staff:=figiha.me(); line record; r figiha.records; old figiha.sales; items jsonb:='[]'; subtotal bigint:=0; cost bigint:=0; total bigint; receipt jsonb; settings jsonb; logo_ref text; logo_image text;
+declare s figiha.staff:=figiha.me(); line record; r figiha.records; old figiha.sales; items jsonb:='[]'; subtotal bigint:=0; cost bigint:=0; total bigint; receipt jsonb; settings jsonb; logo_ref text; logo_image text; list jsonb; b jsonb; kept jsonb; need int; take int; line_cost bigint; moves jsonb:='[]'; m jsonb;
 begin
  if not(s.owner or 'kasir'=any(s.menus)) then raise exception 'Akses ditolak.'; end if;
  perform pg_advisory_xact_lock(hashtextextended(p_id::text,0));
@@ -192,11 +203,22 @@ begin
  if p_items is null or jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 or p_method is null or p_method not in ('Tunai','QRIS','Debit','Transfer') or p_discount is null or p_paid is null then raise exception 'Transaksi tidak lengkap.'; end if;
  for line in select x.id,sum(x.qty)::integer qty,min(x.qty) minqty from jsonb_to_recordset(p_items) as x(id uuid,qty integer) group by x.id order by x.id loop
   select * into r from figiha.records where kind='products' and id=line.id for update;
-  if not found or line.minqty<1 or line.qty is null or line.qty>(r.data->>'stock')::integer then raise exception 'Stok telah berubah atau jumlah tidak valid.'; end if;
+  if not found or line.qty is null or line.minqty<1 or line.qty>figiha.sellable(r.data) then raise exception 'Stok yang belum kedaluwarsa tidak mencukupi atau telah berubah.'; end if;
+  need:=line.qty; line_cost:=0; kept:='[]';
+  select coalesce(jsonb_agg(v order by coalesce(nullif(v->>'expiry',''),'9999'),ord),'[]') into list from jsonb_array_elements(figiha.batches(r.data)) with ordinality x(v,ord);
+  for b in select value from jsonb_array_elements(list) loop
+   take:=0;
+   if need>0 and (coalesce(b->>'expiry','')='' or b->>'expiry'>=figiha.today()) then take:=least(need,(b->>'qty')::int); end if;
+   if take>0 then
+    need:=need-take; line_cost:=line_cost+coalesce((b->>'cost')::bigint,(r.data->>'cost')::bigint)*take;
+    moves:=moves||jsonb_build_array(jsonb_build_object('pid',line.id,'p',r.data-'batches','b',b,'q',take));
+   end if;
+   if (b->>'qty')::int>take then kept:=kept||jsonb_build_array(jsonb_set(b,'{qty}',to_jsonb((b->>'qty')::int-take))); end if;
+  end loop;
   subtotal:=subtotal+(r.data->>'price')::bigint*line.qty;
-  cost:=cost+(r.data->>'cost')::bigint*line.qty;
-  items:=items||jsonb_build_array(jsonb_build_object('id',line.id,'qty',line.qty,'name',r.data->>'name','unit',r.data->>'unit','price',(r.data->>'price')::bigint,'cost',(r.data->>'cost')::bigint));
-  update figiha.records set data=jsonb_set(data,'{stock}',to_jsonb((data->>'stock')::integer-line.qty)),rev=rev+1 where kind='products' and id=line.id;
+  cost:=cost+line_cost;
+  items:=items||jsonb_build_array(jsonb_build_object('id',line.id,'qty',line.qty,'name',r.data->>'name','unit',r.data->>'unit','price',(r.data->>'price')::bigint,'cost',line_cost::numeric/line.qty));
+  update figiha.records set data=(data-'batch'-'expiry')||jsonb_build_object('batches',kept,'stock',(data->>'stock')::int-line.qty),rev=rev+1 where kind='products' and id=line.id;
  end loop;
  total:=subtotal-p_discount;
  if p_discount<0 or total<0 or p_paid<total or (p_method<>'Tunai' and p_paid<>total) then raise exception 'Jumlah pembayaran tidak sesuai. Periksa kembali total transaksi.'; end if;
@@ -209,11 +231,107 @@ begin
  end if;
  receipt:=jsonb_build_object('cashier',s.name,'items',items,'subtotal',subtotal,'discount',p_discount,'total',total,'cost',cost,'paid',p_paid,'change',p_paid-total,'method',p_method,'business',settings);
  insert into figiha.sales(id,cashier,data) values(p_id,s.id,receipt) returning * into old;
+ for m in select value from jsonb_array_elements(moves) loop
+  perform figiha.log_move(s.name,(m->>'pid')::uuid,m->'p',m->'b','keluar',(m->>'q')::int,'Penjualan','TRX-'||lpad(old.number::text,greatest(5,length(old.number::text)),'0'));
+ end loop;
  if logo_ref is not null then receipt:=jsonb_set(receipt,'{business,logo}',to_jsonb(logo_image)); end if;
  return figiha.strip_cost(receipt)||jsonb_build_object('id',old.id,'number',old.number,'at',old.created_at);
 end $$;
 revoke all on function public.figiha_state(),public.figiha_save(text,uuid,int,jsonb),public.figiha_checkout(uuid,jsonb,bigint,bigint,text) from public,anon;
 grant execute on function public.figiha_state(),public.figiha_save(text,uuid,int,jsonb),public.figiha_checkout(uuid,jsonb,bigint,bigint,text) to authenticated;
+-- ===== Batch stok, barang masuk, koreksi, hapus produk, riwayat keluar-masuk, pengingat =====
+create table if not exists figiha.movements (
+ id uuid primary key default gen_random_uuid(), seq bigint generated always as identity,
+ created_at timestamptz not null default now(), data jsonb not null
+);
+create table if not exists figiha.notif (
+ staff_id uuid not null references figiha.staff(id) on delete cascade, key text not null, primary key(staff_id,key)
+);
+alter table figiha.movements enable row level security;
+alter table figiha.notif enable row level security;
+create or replace function figiha.today() returns text language sql stable set search_path='' as $$
+ select to_char(now() at time zone 'Asia/Jakarta','YYYY-MM-DD')
+$$;
+create or replace function figiha.batches(d jsonb) returns jsonb language sql immutable set search_path='' as $$
+ select case when d ? 'batches' then d->'batches'
+ when coalesce((d->>'stock')::int,0)>0 then jsonb_build_array(jsonb_build_object('id','awal','no',coalesce(d->>'batch',''),'expiry',coalesce(d->>'expiry',''),'qty',(d->>'stock')::int,'cost',(d->>'cost')::bigint,'supplier',coalesce(d->>'supplier','')))
+ else '[]'::jsonb end
+$$;
+create or replace function figiha.sellable(d jsonb) returns int language sql stable set search_path='' as $$
+ select coalesce(sum((b->>'qty')::int),0)::int from jsonb_array_elements(figiha.batches(d)) b
+ where coalesce(b->>'expiry','')='' or b->>'expiry'>=figiha.today()
+$$;
+create or replace function figiha.log_move(p_actor text,p_product uuid,d jsonb,b jsonb,p_type text,p_qty int,p_reason text,p_ref text default '')
+returns void language sql set search_path='' as $$
+ insert into figiha.movements(data) values(jsonb_build_object('type',p_type,'qty',p_qty,'reason',p_reason,'ref',p_ref,'productId',p_product,
+ 'name',d->>'name','sku',d->>'sku','unit',d->>'unit','batch',coalesce(b->>'no',''),'expiry',coalesce(b->>'expiry',''),
+ 'supplier',coalesce((select r.data->>'name' from figiha.records r where r.kind='suppliers' and r.id::text=b->>'supplier'),''),'by',p_actor))
+$$;
+create or replace function public.figiha_remove(p_kind text,p_id uuid,p_rev int)
+returns void language plpgsql security definer set search_path='' as $$
+declare s figiha.staff:=figiha.me(); r figiha.records; b jsonb;
+begin
+ if p_kind<>'products' then raise exception 'Data tidak dapat dihapus.'; end if;
+ if not(s.owner or 'stok'=any(s.menus)) then raise exception 'Akses ditolak.'; end if;
+ select * into r from figiha.records where kind='products' and id=p_id for update;
+ if not found then raise exception 'Produk tidak ditemukan. Muat ulang lalu coba lagi.'; end if;
+ if r.rev<>p_rev then raise exception 'Data telah berubah. Muat ulang lalu coba lagi.'; end if;
+ for b in select value from jsonb_array_elements(figiha.batches(r.data)) loop
+  perform figiha.log_move(s.name,r.id,r.data,b,'keluar',(b->>'qty')::int,'Produk dihapus');
+ end loop;
+ delete from figiha.records where kind='products' and id=p_id;
+end $$;
+create or replace function public.figiha_batch(p_id uuid,p_rev int,p_action text,p_data jsonb)
+returns void language plpgsql security definer set search_path='' as $$
+declare s figiha.staff:=figiha.me(); r figiha.records; list jsonb; b jsonb; i int;
+ v_no text:=trim(coalesce(p_data->>'no','')); v_exp text:=coalesce(p_data->>'expiry',''); v_note text:=trim(coalesce(p_data->>'note',''));
+ v_sup text:=coalesce(p_data->>'supplier',''); v_qty int; v_cost bigint; diff int;
+begin
+ if not(s.owner or 'stok'=any(s.menus)) then raise exception 'Akses ditolak.'; end if;
+ select * into r from figiha.records where kind='products' and id=p_id for update;
+ if not found or r.rev is distinct from p_rev then raise exception 'Data telah berubah. Muat ulang lalu coba lagi.'; end if;
+ list:=figiha.batches(r.data);
+ v_qty:=(p_data->>'qty')::int;
+ if p_action is null or p_action not in ('in','adjust') or v_qty is null or v_qty<(case when p_action='in' then 1 else 0 end) then raise exception 'Jumlah tidak valid.'; end if;
+ if p_action='in' then
+  v_cost:=(p_data->>'cost')::bigint;
+  if v_cost is null or v_cost<0 then raise exception 'Harga beli tidak valid.'; end if;
+  if v_exp<>'' and v_exp<figiha.today() then raise exception 'Barang sudah kedaluwarsa, tidak bisa dimasukkan.'; end if;
+  select (ord-1)::int into i from jsonb_array_elements(list) with ordinality x(v,ord)
+   where v->>'no'=v_no and v->>'expiry'=v_exp and v->>'supplier'=v_sup and (v->>'cost')::bigint=v_cost limit 1;
+  if i is null then
+   b:=jsonb_build_object('id',gen_random_uuid(),'no',v_no,'expiry',v_exp,'qty',v_qty,'cost',v_cost,'supplier',v_sup);
+   list:=list||jsonb_build_array(b);
+  else
+   b:=jsonb_set(list->i,'{qty}',to_jsonb((list->i->>'qty')::int+v_qty));
+   list:=jsonb_set(list,array[i::text],b);
+  end if;
+  r.data:=r.data||jsonb_build_object('cost',v_cost);
+  perform figiha.log_move(s.name,r.id,r.data,b,'masuk',v_qty,case when v_note='' then 'Barang masuk' else 'Barang masuk: '||v_note end);
+ else
+  select (ord-1)::int into i from jsonb_array_elements(list) with ordinality x(v,ord) where v->>'id'=p_data->>'batch';
+  if i is null then raise exception 'Batch tidak ditemukan.'; end if;
+  diff:=v_qty-(list->i->>'qty')::int;
+  if diff<>0 and v_note='' then raise exception 'Isi alasan perubahan jumlah.'; end if;
+  b:=(list->i)||jsonb_build_object('no',v_no,'expiry',v_exp,'qty',v_qty);
+  list:=jsonb_set(list,array[i::text],b);
+  if diff<>0 then perform figiha.log_move(s.name,r.id,r.data,b,case when diff>0 then 'masuk' else 'keluar' end,abs(diff),'Koreksi: '||v_note); end if;
+ end if;
+ select coalesce(jsonb_agg(v order by coalesce(nullif(v->>'expiry',''),'9999'),ord),'[]') into list
+  from jsonb_array_elements(list) with ordinality x(v,ord) where (v->>'qty')::int>0;
+ update figiha.records set rev=rev+1,data=(r.data-'batch'-'expiry')||jsonb_build_object('batches',list,
+  'stock',(select coalesce(sum((v->>'qty')::int),0) from jsonb_array_elements(list) v)) where kind='products' and id=p_id;
+end $$;
+create or replace function public.figiha_notif(p_add text[] default '{}',p_remove text[] default '{}')
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare s figiha.staff:=figiha.me();
+begin
+ insert into figiha.notif(staff_id,key) select s.id,k from unnest(p_add) k where k is not null and length(k)<200 on conflict do nothing;
+ delete from figiha.notif where staff_id=s.id and key=any(p_remove);
+ return coalesce((select jsonb_agg(key) from figiha.notif where staff_id=s.id),'[]');
+end $$;
+revoke all on function public.figiha_remove(text,uuid,int),public.figiha_batch(uuid,int,text,jsonb),public.figiha_notif(text[],text[]) from public,anon;
+grant execute on function public.figiha_remove(text,uuid,int),public.figiha_batch(uuid,int,text,jsonb),public.figiha_notif(text[],text[]) to authenticated;
 notify pgrst, 'reload schema';
 commit;
 -- Berikutnya jalankan data-awal.sql (akun pemilik Toko Bangunan / admin123, suplier, dan produk awal).

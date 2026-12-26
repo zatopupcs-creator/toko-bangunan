@@ -75,10 +75,10 @@ const ApotekManagement = (() => {
   function management(page,d){
    if(page==='laporan')return reports(d);
    let title=menus[page];
-   const add={stok:['product','Tambah produk'],suplier:['supplier','Tambah suplier'],pegawai:['employee','Tambah pegawai']}[page];
+   const add={stok:['product','Tambah produk'],suplier:['supplier','Tambah suplier']}[page];
    const fab=add?btn(add[0],add[1],'plus','dark fab','','aria-label="'+h(add[1])+'"'):'';
    const toggle='<button type="button" class="searchtoggle'+(mg.searchOpen?' on':'')+'" data-a="searchtoggle" aria-label="Cari" aria-expanded="'+Boolean(mg.searchOpen)+'">'+icon('search',20)+'</button>';
-   return head(title,fab+toggle)+(page==='riwayat'?historyFilter(d):'')+'<div class="panel"><div class="panelhead msearch'+(mg.searchOpen||mg.search?' open':'')+'">'+search('mgsearch',mg.search,'Cari '+({stok:'nama produk atau SKU',suplier:'nama suplier',pegawai:'nama, username, atau ID',riwayat:'nomor struk atau kasir'}[page])+'…')+'</div><div id="mgrows">'+managementRows(page,d)+'</div></div>';
+   return head(title,fab+toggle)+(page==='riwayat'?historyFilter(d):'')+'<div class="panel"><div class="panelhead msearch'+(mg.searchOpen||mg.search?' open':'')+'">'+search('mgsearch',mg.search,'Cari '+({stok:'nama produk atau SKU',suplier:'nama suplier',riwayat:'nomor struk atau kasir'}[page])+'…')+'</div><div id="mgrows">'+managementRows(page,d)+'</div></div>';
   }
   function managementRows(page,d){
    let headers,rows,noun;
@@ -86,14 +86,6 @@ const ApotekManagement = (() => {
    headers=['Produk','Kategori','Stok','Kedaluwarsa','Harga beli','Harga jual','Suplier',''];rows=d.products.filter(p=>matches(p.name,p.sku,p.category)).map(p=>{let s=find(d.suppliers,p.supplier);return row(item(p),h(p.category),'<button type="button" class="linkbtn stockbtn" data-a="batches" data-id="'+h(p.id)+'"><b class="'+(p.stock<=p.minimum?'lowtext':'')+'">'+h(p.stock)+'</b>'+(p.batches.length>1?' <small>'+p.batches.length+' batch</small>':'')+'</button>',expiryCell(p),'<span class="nw">'+rp(p.cost)+'</span>','<span class="nw">'+rp(p.price)+'</span>',s?btn('contact',s.name,'phone','',s.id):'—','<div class="rowactions">'+ib('stockin','Tambah stok '+p.name,'plus',p.id)+ib('product','Edit produk '+p.name,'edit',p.id)+ib('deleteproduct','Hapus '+p.name,'trash',p.id)+'</div>')});
    }else if(page==='suplier'){noun='suplier';
    headers=['Suplier','Kontak','Telepon','Produk dipasok',''];rows=d.suppliers.filter(s=>matches(s.name,s.contact)).map(s=>row('<button class="linkbtn" data-a="contact" data-id="'+h(s.id)+'">'+h(s.name)+'</button>',h(s.contact||'—'),h(s.phone||'—'),String(d.products.filter(p=>p.supplier===s.id).length),ib('supplier','Edit suplier','edit',s.id)));
-   }else if(page==='pegawai'){noun='akun';
-   headers=['Pegawai','Username','ID pegawai','Akses menu','Status',''];
-   rows=d.staff.filter(s=>matches(s.name,s.username,s.employee_code)).map(s=>{
-    const status=!s.active?'Nonaktif':s.provisioned?'Aktif':'Perlu aktivasi';
-    return row('<b>'+h(s.name)+'</b>',h(s.username||'—'),h(s.employee_code||'—'),
-     s.owner?'Pemilik':h(s.menus.map(m=>menus[m]).join(', ')||'Belum ada akses'),
-     '<span class="status '+(status==='Aktif'?'':'demo')+'">'+status+'</span>',ib('employee','Edit akun '+s.name,'edit',s.id));
-   });
    }else{noun='transaksi';
    headers=['No. struk','Waktu','Kasir','Item','Metode','Total',''];rows=inRange(d.sales,mg.rw).filter(s=>matches(nomor(s),s.cashier,s.items.map(i=>i.name).join(' '))).map(s=>row('<b>'+h(nomor(s))+'</b>',date(s.at,{dateStyle:'medium',timeStyle:'short'}),h(s.cashier),s.items.reduce((n,i)=>n+i.qty,0),h(s.method),rp(s.total),btn('receipt','Struk','receipt','',s.id)));
    }
@@ -137,19 +129,6 @@ const ApotekManagement = (() => {
   }
   function supplierForm(s={}){
    return '<form id="supplierform"><div class="formgrid">'+[['Nama suplier','name'],['Nama kontak','contact'],['Nomor telepon','phone'],['WhatsApp','wa'],['Email','email'],['Alamat','address']].map(([l,n])=>field(l,n,s[n],{required:n==='name',type:n==='email'?'email':['phone','wa'].includes(n)?'tel':'text',wide:n==='address',textarea:n==='address'})).join('')+'</div>'+formEnd()+'</form>';
-  }
-  function employeeForm(s={active:true,menus:['kasir']},d){
-   const used=new Set(d.staff.flatMap(p=>[p.employee_code,p.username]).filter(Boolean).map(x=>x.toLowerCase()));
-   let n=1;while(used.has('pg-'+String(n).padStart(3,'0')))n++;
-   const aliasOpts={required:true,extra:'maxlength="32" autocapitalize="none" spellcheck="false"'};
-   const permissions=s.owner?'<p class="note wide">Pemilik memiliki akses ke seluruh menu.</p>':
-    '<div class="wide"><b>Akses menu</b><div class="checks sectiongap">'+Object.entries(menus).filter(([m])=>m!=='pegawai').map(([m,l])=>'<label><input type="checkbox" name="menus" value="'+m+'" '+(s.menus.includes(m)?'checked':'')+'>'+h(l)+'</label>').join('')+
-    '</div></div><label class="checkline wide"><input type="checkbox" name="active" '+(s.active?'checked':'')+'>Akun aktif</label>';
-   return '<form id="employeeform"><div class="formgrid">'+field('Nama','name',s.name,{required:true,wide:true})+
-    field('Username','username',s.username,aliasOpts)+field('ID pegawai','employee_code',s.employee_code||'PG-'+String(n).padStart(3,'0'),aliasOpts)+
-    (!s.id?field('Kata sandi','password','',{type:'password',wide:true,required:true,extra:'autocomplete="new-password" minlength="8"',placeholder:'Minimal 8 karakter'}):'')+permissions+
-    '</div>'+(s.id?(!s.username||!s.employee_code?'<p class="note">Simpan username dan ID pegawai, lalu buka kembali akun ini untuk mengaktifkan login.</p>':s.managed_password||!s.provisioned?'<div class="sectiongap">'+btn('password',s.provisioned?'Ganti kata sandi':'Aktifkan login','user','',s.id)+'</div>':'<p class="note">Akun ini menggunakan kata sandi yang sudah terdaftar di Supabase Authentication.</p>'):'')+
-    formEnd(s.id?'Simpan perubahan':'Daftarkan akun')+'</form>';
   }
   function dial(v){let n=String(v||'').replace(/[^0-9+]/g,'');return /^\+?\d{6,16}$/.test(n)?n:''}
   function contact(s,products){
@@ -228,5 +207,5 @@ const ApotekManagement = (() => {
     rows:sales.map(s=>[nomor(s),date(s.at,{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}),s.cashier,s.method,String(s.items.reduce((n,i)=>n+i.qty,0)),rp(s.total),rp(s.total-s.cost)])};
    download(ApotekPdf.report(model),'laporan-penjualan-'+today()+'.pdf');
   }
-return { today, mg, goPage, expiring, reminders, stockLevel, expiryNotice, expiryInner, management, managementRows, productForm, stockInForm, batchList, batchForm, supplierForm, employeeForm, contact, reports, exportCsv, exportPdf, exportChooser };
+return { today, mg, goPage, expiring, reminders, stockLevel, expiryNotice, expiryInner, management, managementRows, productForm, stockInForm, batchList, batchForm, supplierForm, contact, reports, exportCsv, exportPdf, exportChooser };
 })();

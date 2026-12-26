@@ -37,9 +37,26 @@ const ApotekData = (() => {
   // Tanpa login: aplikasi selalu dipakai sebagai pemilik, data disimpan di browser.
   const localMe=d=>d.staff.find(s=>s.owner);
   // Database online (Supabase) dipakai bila supabase-config.js sudah diisi.
-  const cfg=()=>globalThis.TOKO_SUPABASE||null;
-  async function rpc(name,body={}){
-   const c=cfg();let res;
+  // Koneksi yang ditempel di Pengaturan → Database disimpan di perangkat ini, bukan di GitHub.
+  const cfgKey='toko.supabase';
+  const cfg=()=>{try{const c=JSON.parse(localStorage.getItem(cfgKey)||'null');if(c)return c}catch{}return globalThis.TOKO_SUPABASE||null};
+  function parseConfig(url,key){
+   let base;try{base=new URL(url.trim())}catch{throw Error('Project URL tidak valid.')}
+   if(base.protocol!=='https:'||base.username||base.password||base.pathname!=='/'||base.search||base.hash)throw Error('Gunakan Project URL HTTPS tanpa path tambahan.');
+   key=key.trim();if(!key.startsWith('sb_publishable_')){
+    let role='';try{role=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role}catch{}
+    if(role!=='anon')throw Error('Gunakan publishable key atau anon key dari proyek Anda.');
+   }
+   return {url:base.origin,key};
+  }
+  async function testConfig(c){
+   const d=await rpc('state',{},c);
+   if(!d?.settings?.name)throw Error('Identitas toko belum ada. Jalankan database.sql di SQL Editor.');
+  }
+  async function connect(c){await testConfig(c);localStorage.setItem(cfgKey,JSON.stringify(c))}
+  function disconnect(){localStorage.removeItem(cfgKey)}
+  async function rpc(name,body={},c=cfg()){
+   let res;
    try{res=await fetch(c.url.replace(/\/+$/,'')+'/rest/v1/rpc/toko_'+name,{method:'POST',headers:{'Content-Type':'application/json',apikey:c.key},body:JSON.stringify(body)})}
    catch{throw Error('Gagal menjangkau database. Periksa internet lalu coba lagi.')}
    const data=await res.json().catch(()=>null);
@@ -139,5 +156,5 @@ const ApotekData = (() => {
    const sale={id,number:db.sales.length+1,at:new Date().toISOString(),cashier:cashier.name,business:snapshotBusiness(db),items,subtotal,cost,discount,total,paid,change:paid-total,method};db.sales.unshift(sale);moves.forEach(([p,b,q])=>logMove(db,cashier,p,b,'keluar',q,'Penjualan','TRX-'+String(sale.number).padStart(5,'0')));return restoreLogo(sale,db.receiptLogos);
    });
   }
-return { menus, categories, uuid, notif, state, save, remove, stock, checkout };
+return { menus, categories, uuid, config:cfg, parseConfig, testConfig, connect, disconnect, notif, state, save, remove, stock, checkout };
 })();

@@ -16,7 +16,7 @@
   const isTab=m=>(document.querySelector('#bottomnav')?.dataset.ids||'').split(',').includes(m);
   const SUBMENUS=['suplier','riwayat'];
   let data,page=location.hash.slice(1).split('/')[0]||'kasir',query='',category='Semua',sort='default',available=false,cart={},discount=0,cartKey='',orderId='',settingsTab='bisnis',editing=null,currentSale=null,pending=false,timer,busy=false;
-  {const sb=location.hash.slice(1).split('/')[1];if(page==='pengaturan'&&sb==='bisnis'){settingsTab=sb;settingsOpen=true}}
+  {const sb=location.hash.slice(1).split('/')[1];if(page==='pengaturan'&&(sb==='bisnis'||sb==='koneksi')){settingsTab=sb;settingsOpen=true}}
   let rootIsKasir=page==='kasir';
   const histDepth=()=>history.state?.d||0;
   const isSubPage=()=>Boolean(data&&mobileUI()&&((page==='pengaturan'&&settingsOpen)||(SUBMENUS.includes(page)&&!isTab(page))));
@@ -106,7 +106,7 @@
   });
   if(history.state?.dlg)history.go(-history.state.dlg);
   function loadDraft(){
-   const key='figiha.cart.'+'demo'+'.'+data.me.id;
+   const key='figiha.cart.'+(db.config()?.url||'demo')+'.'+data.me.id;
    if(key===cartKey)return;cartKey=key;const draft=JSON.parse(sessionStorage.getItem(key)||'{}');cart=draft.cart||{};discount=draft.discount||0;orderId=draft.id||db.uuid();pending=Boolean(draft.pending);
   }
   function saveDraft(){sessionStorage.setItem(cartKey,JSON.stringify({cart,discount,id:orderId,pending}))}
@@ -295,7 +295,7 @@
    renderNavigation(data?.me,page,brand,allowed);
    syncCartPage();
    document.body.classList.toggle('subpage',isSubPage());
-   if(!data){$('#main').innerHTML=empty('Data tidak dapat dimuat','Muat ulang halaman untuk mencoba lagi.');return}
+   if(!data){$('#main').innerHTML=empty('Data tidak dapat dimuat','Muat ulang halaman untuk mencoba lagi.')+(db.config()?'<div class="actions">'+btn('disconnect','Putuskan database')+'</div>':'');return}
    $('#main').innerHTML=page==='kasir'?pos():page==='pengaturan'?settingsView(data,settingsTab,draftLogo,mobileUI()?(settingsOpen?'detail':'list'):''):asSub(management(page,data));
    updateBell();
   }
@@ -435,6 +435,7 @@
    const bitmap=await createImageBitmap(file),scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height));let canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));let ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();return canvas.toDataURL('image/jpeg',.82);
   }
   const confirmForms={
+   configform:['Simpan koneksi database?','Aplikasi akan memakai data dari database ini.','Simpan','database'],
    businessform:['Simpan perubahan?','Identitas toko dan isi struk akan diperbarui.','Simpan','check'],
    stockinform:['Tambah stok?','Barang masuk akan dicatat di stok dan laporan.','Tambah','plus'],
    batchform:['Simpan perubahan?','Perubahan jumlah akan dicatat di laporan keluar masuk.','Simpan','check'],
@@ -542,6 +543,8 @@
    case 'stockpick':view(()=>modal('Pilih produk','<input type="search" id="picksearch" class="control" placeholder="Cari nama produk atau SKU…" aria-label="Cari produk"><div class="picklist">'+data.products.map(p=>'<button type="button" class="pickitem" data-a="stockin" data-id="'+h(p.id)+'"><span><b>'+h(p.name)+'</b><small>'+h(p.sku)+'</small></span><small>Stok '+h(p.stock)+'</small></button>').join('')+'</div>','page'));break;
    case 'reptab':mg.rep=id;mg.search='';render();break;
    case 'contact':view(()=>{const s=data.suppliers.find(s=>s.id===id);modal(s.name,contact(s,data.products)+(allowed('suplier')?'<div class="actions">'+btn('supplier','Edit suplier','edit','',s.id)+'</div>':''))});break;
+   case 'test':{let f=button.closest('form');if(!f.reportValidity())return;busy=true;button.disabled=true;try{const v=asForm(f);await db.testConfig(db.parseConfig(v.url,v.key));f.querySelector('.error').textContent='';feedback('Koneksi dan database siap.')}finally{button.disabled=false}break}
+   case 'disconnect':if(await askConfirm('Putuskan database?','Perangkat ini kembali memakai data di browser.','Putuskan','database')){db.disconnect();cartKey='';await refresh();feedback('Database diputus.')}break;
    case 'export':modal('Ekspor laporan',exportChooser());break;case 'export-csv':if(await askConfirm('Ekspor laporan CSV?','File CSV akan diunduh sesuai periode yang dipilih.','Ekspor','download')){exportCsv(data);close()}break;case 'export-pdf':if(await askConfirm('Ekspor laporan PDF?','File PDF akan diunduh sesuai periode yang dipilih.','Ekspor','download')){exportPdf(data);close()}break;case 'setback':closeSub();break;case 'setopen':case 'tab':{const go=()=>{settingsTab=id;if(a==='setopen'){settingsOpen=true;navSlide=true;history.pushState({d:histDepth()+1},'','#pengaturan/'+id)}draftLogo=data.settings.logo||'';mg.search='';mg.pg={};renderSwap()};go();break}case 'opensettings':await close();nav('pengaturan');break;
    }}catch(ex){err(ex,button.closest('form'))}finally{busy=false;button.classList.remove('loading')}
   });
@@ -554,6 +557,7 @@
    if(b==='stockinform'||b==='batchform'){
     await db.stock(form.dataset.pid,editing.rev,b==='stockinform'?'in':'adjust',v);await refresh();await back();feedback(b==='stockinform'?'Stok ditambahkan.':'Perubahan disimpan.');return;
    }
+   if(b==='configform'){await db.connect(db.parseConfig(v.url,v.key));cartKey='';await refresh();feedback('Database terhubung.');return}
    if(b==='businessform'){
     if(logoTask)await logoTask;
     const values=receiptValues(form,draftLogo);if(!values.name)throw Error('Isi nama apotek.');
@@ -590,7 +594,7 @@
     const wasSub=isSubPage();
     let open=false;
     if(m==='pengaturan'&&sb){
-     const ok=sb==='bisnis';
+     const ok=sb==='bisnis'||sb==='koneksi';
      if(ok){open=true;settingsTab=sb}else history.replaceState(null,'',location.pathname+location.search+'#pengaturan');
     }
     if(m===page&&open===settingsOpen){syncCartPage();return}
@@ -603,7 +607,7 @@
   });
   mq.addEventListener?.('change',syncCartPage);
   window.addEventListener('storage',e=>{
-   if(e.key==='figiha.demo.v1'&&(!data||!dlg.open))refresh();
+   if((e.key==='toko.supabase'||e.key==='figiha.demo.v1')&&(!data||!dlg.open))refresh();
   });
   document.addEventListener('focusin',e=>{if(e.target.classList?.contains('qtyinput'))e.target.select()});
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList?.contains('qtyinput')){e.preventDefault();e.target.blur()}});

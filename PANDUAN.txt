@@ -9,10 +9,10 @@ Sebaiknya buat proyek Supabase baru khusus toko.
 2. Menu SQL Editor: salin seluruh isi database.sql, klik Run.
 3. SQL Editor lagi: salin seluruh isi data-awal.sql, klik Run (contoh suplier dan produk).
 4. Ambil Project URL dan publishable key (tombol Connect, atau Project Settings > API Keys).
-   Isi di supabase-config.js pada baris paling bawah, menjadi:
-   globalThis.TOKO_SUPABASE = { url: 'https://xxxx.supabase.co', key: 'sb_publishable_xxxx' };
+5. Unggah semua file ke GitHub.
+6. Buka web toko, masuk ke Pengaturan > Database, tempel URL dan key, lalu Simpan koneksi.
+   Lakukan sekali di setiap perangkat. Biarkan supabase-config.js tetap null.
    Jangan pernah memasukkan secret key atau service_role key.
-5. Unggah semua file ke hosting/GitHub.
 
 Catatan:
 - Tidak ada login: siapa pun yang bisa membuka web ini dapat melihat dan mengubah data.

@@ -13,16 +13,26 @@ const ApotekSettings = (() => {
    const sample={business:b,number:1,cashier:'Kasir contoh',at:Date.now(),items:[{name:'Produk contoh',price:10000,qty:1}],subtotal:10000,discount:0,total:10000,method:'Tunai',paid:10000,change:0};
    return ticket(sample);
   }
+  function connectionView(){
+   const c=db.config();
+   return '<form id="configform"><div class="panelhead"><h2>Database</h2><span class="status '+(c?'':'demo')+'">'+(c?'Terhubung':'Belum terhubung')+'</span></div>'+
+    '<div class="formgrid">'+
+    field('Project URL','url',c?.url,{type:'url',required:true,wide:true,placeholder:'https://nama-proyek.supabase.co'})+
+    field('Publishable key / anon key','key',c?.key,{required:true,wide:true,placeholder:'sb_publishable_…',extra:'autocomplete="off"'})+
+    '</div>'+
+    '<p class="error" role="alert"></p><div class="actions">'+(c?btn('disconnect','Putuskan database'):'')+btn('test','Uji koneksi','database')+'<button class="btn primary">Simpan koneksi</button></div></form>';
+  }
   function listView(d,tabs){
-   const sub={bisnis:'Nama toko, logo, dan isi struk'};
+   const sub={bisnis:'Nama toko, logo, dan isi struk',koneksi:'Koneksi database'};
    const row=(a,id,l,ic,s,cls)=>'<button type="button" class="morelink'+(cls?' '+cls:'')+'" data-a="'+a+'"'+(id?' data-id="'+id+'"':'')+'><span class="mico">'+icon(ic,20)+'</span><span class="mtxt"><b>'+l+'</b>'+(s?'<small>'+s+'</small>':'')+'</span>'+icon('right',16)+'</button>';
    const items=[['suplier','Suplier'],['riwayat','Riwayat']];
    return '<section class="moremenu"><h2>Pengaturan</h2><div class="morelist">'+tabs.map(([id,l,ic])=>row('setopen',id,l,ic,sub[id])).join('')+'</div></section>'+
     '<section class="moremenu"><h2>Menu lainnya</h2><div class="morelist">'+items.map(([m,l])=>row('nav',m,l,m)).join('')+'</div></section>';
   }
   function settingsView(d,tab,draftLogo,mode){
-   const tabs=[['bisnis','Bisnis & struk','receipt']];
+   const tabs=[['bisnis','Bisnis & struk','receipt'],['koneksi','Database','database']];
    const body=()=>{
+    if(tab==='koneksi')return '<div class="panel settingsbox">'+connectionView()+'</div>';
    const b=d.settings;
    return '<div class="receipt-layout"><form id="businessform" class="panel"><div class="panelhead"><h2>Identitas dan isi struk</h2></div>'+
     '<div class="logo-editor"><div class="logo-tile" id="logo-tile">'+logoTile(draftLogo)+'</div><div><strong>Logo toko</strong><small>Tampil di website dan dapat dicetak pada struk.</small><div class="tools">'+
@@ -56,5 +66,5 @@ const ApotekSettings = (() => {
     canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/webp',.85);
    } finally {source.close()}
   }
-return { updateLogoTile, receiptPreview, settingsView, receiptValues, resizeLogo };
+return { connectionView, updateLogoTile, receiptPreview, settingsView, receiptValues, resizeLogo };
 })();

@@ -1,5 +1,5 @@
-// Koneksi database bawaan untuk semua perangkat (HP, tablet, komputer).
-// Isi sekali, lalu unggah ulang ke GitHub. Contoh:
+// Koneksi database untuk semua perangkat. Isi sekali, lalu unggah ulang.
+// Ganti null di bawah, contoh:
 // globalThis.TOKO_SUPABASE = { url: 'https://xxxx.supabase.co', key: 'sb_publishable_xxxx' };
-// Kunci publishable/anon memang dirancang untuk publik. Jangan pernah memasukkan service_role key.
+// Jangan pernah memasukkan secret key atau service_role key.
 globalThis.TOKO_SUPABASE = null;

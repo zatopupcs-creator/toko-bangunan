@@ -1,6 +1,6 @@
 const ApotekNavigation = (() => {
   const {h,icon,btn,logoUrl} = ApotekUI;
-  const {menus,config} = ApotekData;
+  const {menus} = ApotekData;
   const pane=document.getElementById('rightnav');
   const toggle=document.getElementById('menu-toggle');
   const backdrop=document.getElementById('side-backdrop');
@@ -17,7 +17,7 @@ const ApotekNavigation = (() => {
    body.classList.toggle('side-modal',show&&!desktop.matches);
    pane.setAttribute('aria-hidden',String(!show&&!rail));
    if('inert' in pane)pane.inert=!show&&!rail;
-   pane.querySelectorAll('.snav-item,.snav-user,.snav-logout').forEach(el=>{
+   pane.querySelectorAll('.snav-item').forEach(el=>{
     const label=(el.querySelector('strong')||el).textContent.trim();
     if(rail){el.title=label;el.setAttribute('aria-label',label)}
     else{el.removeAttribute('title');el.removeAttribute('aria-label')}
@@ -59,9 +59,9 @@ const ApotekNavigation = (() => {
    if(!user){isOpen=false;pane.innerHTML='';if(bnav){bnav.innerHTML='';bnav.dataset.sig=''}sync();return}
    if(bnav){
     const ok=m=>Object.hasOwn(menus,m)&&can(m);
-    const base=['kasir','stok','laporan'].filter(ok),extra=['riwayat','suplier','pegawai'].filter(ok);
+    const base=['kasir','stok','laporan'].filter(ok),extra=['riwayat','suplier'].filter(ok);
     const three=[...base,...extra].slice(0,3).map(m=>({id:m,label:menus[m],action:'nav',ico:m}));
-    const last=ok('pengaturan')?{id:'pengaturan',label:menus.pengaturan,action:'nav',ico:'pengaturan'}:{id:'akun',label:'Akun',action:'account',ico:'user'};
+    const last={id:'pengaturan',label:menus.pengaturan,action:'nav',ico:'pengaturan'};
     const items=[...three,last];bnav.dataset.ids=items.filter(i=>i.action==='nav').map(i=>i.id).join(',');
     const canAdd=ok('stok')||ok('suplier');
     const sig=items.map(i=>i.action+':'+i.id).join('|')+(canAdd?'+':'');
@@ -77,16 +77,14 @@ const ApotekNavigation = (() => {
     }
    }
 
-   const sections=[['Utama',['kasir']],['Operasional',['suplier','stok']],['Laporan',['laporan','riwayat']],['Pengelolaan',['pegawai','pengaturan']]];
+   const sections=[['Utama',['kasir']],['Operasional',['suplier','stok']],['Laporan',['laporan','riwayat']],['Pengelolaan',['pengaturan']]];
    const item=m=>'<button type="button" class="snav-item '+(page===m?'current':'')+'" data-a="nav" data-id="'+m+'" '+(page===m?'aria-current="page"':'')+'>'+icon(m,20)+'<span>'+h(menus[m])+'</span>'+(m==='kasir'?'':'<i class="snav-chev">'+icon('right',16)+'</i>')+'</button>';
    const groups=sections.map(([title,keys])=>{
     const shown=keys.filter(m=>Object.hasOwn(menus,m)&&can(m));
     return shown.length?'<div class="snav-group"><div class="snav-label">'+h(title.toUpperCase())+'</div><div class="snav-items">'+shown.map(item).join('')+'</div></div>':'';
    }).join('');
    pane.innerHTML='<div class="snav-brand"><img alt="" src="'+logo+'"><span>'+h(name)+'</span></div>'+
-    '<nav class="snav-scroll" aria-label="Menu utama">'+groups+'</nav>'+
-    '<div class="snav-foot"><button type="button" data-a="account" class="snav-user"><span class="avatar">'+h(user.name.trim().slice(0,2).toUpperCase())+'</span><span class="who"><strong>'+h(user.name)+'</strong><small>'+h(user.owner?'Pemilik':user.employee_code||'Pegawai')+'</small></span></button>'+
-    btn('logout','Keluar','logout','snav-logout')+'</div>';
+    '<nav class="snav-scroll" aria-label="Menu utama">'+groups+'</nav>';
    const scroller=pane.querySelector('.snav-scroll');
    if(scroller){
     scroller.scrollTop=navScroll;
